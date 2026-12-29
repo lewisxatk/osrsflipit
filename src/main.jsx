@@ -12,6 +12,7 @@ import "./styles.css";
 import "./upgrade.css";
 import "./osrshub2.css";
 import "./watched-redesign.css";
+import "./layout-refresh.css";
 const CombatStudioPage = React.lazy(() => import("./CombatStudioPage.jsx"));
 import LevellingPage from "./LevellingPage.jsx";
 import { simulateHistoricalStrategy, compareHistoricalStrategies } from "./backtest.js";
