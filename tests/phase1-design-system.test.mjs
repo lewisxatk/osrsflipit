@@ -44,10 +44,13 @@ test("appearance selector has accessible options and shared responsive styling",
   assert.match(main, /aria-pressed=\{theme==="dark"\}/);
   assert.match(main, /aria-pressed=\{theme==="aurora"\}/);
   assert.match(main, /aria-pressed=\{theme==="void"\}/);
+  assert.match(main, /aria-pressed=\{theme==="frost"\}/);
+  assert.match(main, /aria-pressed=\{theme==="opera"\}/);
+  assert.match(main, /aria-pressed=\{theme==="light"\}/);
   for (const selector of [".hubAppearanceMenu", ".hubAppearanceOption", ".desktopHubSidebar", ".mobileNav", ".mobileMore"]) {
     assert.ok(tokens.includes(selector), `missing responsive design selector ${selector}`);
   }
   assert.match(tokens, /prefers-reduced-motion/);
   assert.match(tokens, /forced-colors/);
-  assert.match(tokens, /nav>\\.loginButton\\{display:flex!important;width:38px/);
+  assert.ok(tokens.includes('html[data-theme="watched"] .nav>.loginButton{display:flex!important;'));
 });
