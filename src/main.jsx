@@ -832,7 +832,7 @@ function App() {
     {ruleModal&&<RuleModal items={items} existing={editRule} onClose={()=>{setRuleModal(false);setEditRule(null)}} onSave={rule=>{const next=editRule?alertRulesRef.current.map(r=>r.id===editRule.id?{...r,...rule,lastTriggered:r.lastTriggered||0,armed:true}:r):[...alertRulesRef.current,{...rule,lastTriggered:0,armed:true}];alertRulesRef.current=next;setAlertRules(next);localStorage.setItem("osrsflipit-rules",JSON.stringify(next));setRuleModal(false);setEditRule(null)}}/>}
     {accountOpen&&<AccountModal cloudUser={cloudUser} onClose={()=>setAccountOpen(false)}/>}
     {commandOpen&&<CommandPalette query={commandQuery} setQuery={setCommandQuery} items={items} close={()=>setCommandOpen(false)} onSelect={x=>{setCommandOpen(false);selectItem(x,"24h","full")}} navigateTab={navigateTab}/>}
-    <footer className="siteFooter"><div className="footerBrand"><span className="footerMark">OH</span><strong>OSRS Hub</strong><small>Grand Exchange command centre</small></div><div className="footerStatus"><span className="footerPulse"></span><span>Still in development</span><small>Features and data tools are actively being improved.</small></div><span className="easterEgg">Taylor is cute</span></footer>
+    <footer className="siteFooter"><div className="footerBrand"><span className="footerMark" aria-hidden="true">OH</span><strong>OSRS Hub</strong><small>Grand Exchange market intelligence</small></div><div className="footerStatus"><span className="footerPulse" aria-hidden="true"></span><span>Market data workspace</span><small>Prices, analysis and tools in one place.</small></div></footer>
     </div>
 }
 
