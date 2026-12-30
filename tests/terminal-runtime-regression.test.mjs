@@ -48,6 +48,12 @@ test("Trading Terminal exposes range reset, brush zoom, fullscreen and observed 
   assert.ok(terminal.includes("Export observed chart data as CSV"));
 });
 
+test("brush reset effect is declared after selected item to avoid temporal-dead-zone crashes", () => {
+  const selectedAt = terminal.indexOf("const selected=items.find");
+  const effectAt = terminal.indexOf("useEffect(()=>{setBrushWindow(null)},[selected?.id,range])");
+  assert.ok(selectedAt >= 0 && effectAt > selectedAt);
+});
+
 test("chart brush resets when selected item or timeframe changes and controls are labelled", () => {
   assert.ok(terminal.includes("useEffect(()=>{setBrushWindow(null)},[selected?.id,range])"));
   assert.ok(terminal.includes('aria-label="Reset chart zoom"'));
