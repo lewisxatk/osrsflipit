@@ -31,7 +31,7 @@ Phase 1 establishes a coherent global presentation layer, improves desktop/table
 - Preserved the existing global cascade order: styles.css, upgrade.css, osrshub2.css, watched-redesign.css and layout-refresh.css.
 - This consolidates the import boundary and build entry point, not the physical source files. Legacy sheets remain separate because they contain large overlapping page-specific selectors and no complete selector-ownership map exists. Removing or flattening them in this pass would create unnecessary regression risk.
 - Extended layout-refresh.css to provide consistent presentation for navigation, menus, appearance selection, sidebar, mobile bottom navigation, page headings, buttons, inputs, cards, tables, dialogs, notifications, empty/loading states and focus states.
-- Added tablet/mobile rules, reduced-motion handling and forced-colour accessibility styling. The final responsive cascade explicitly hides the mobile bar on large desktops and hides the top-level link row at tablet/phone widths to prevent duplicated and squeezed navigation.
+- Added tablet/mobile rules, reduced-motion handling and forced-colour accessibility styling. The final responsive cascade hides the mobile bar on large desktops, restores it at tablet/phone breakpoints (overriding a legacy theme hide rule), and hides the top-level link row at tablet/phone widths to prevent duplicated and squeezed navigation.
 - Existing React component contracts and class names are retained; no second unused UI component set was introduced.
 
 ## Files changed
