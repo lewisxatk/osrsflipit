@@ -424,7 +424,7 @@ html[data-theme] .nav .extrasMenu.toolsMenu button:hover,html[data-theme] .nav .
 .hubAppearanceTrigger svg:first-child{color:var(--hub-color-accent)!important}
 .hubAppearanceTrigger:hover,.hubAppearanceTrigger[aria-expanded="true"]{border-color:var(--hub-color-accent)!important;background:var(--hub-color-surface-raised)!important;color:var(--hub-color-text)!important}
 .hubAppearanceMenu{
- position:absolute!important;top:calc(100% + 11px)!important;right:0!important;z-index:100000!important;width:260px!important;padding:10px!important;
+ position:absolute!important;top:calc(100% + 11px)!important;right:0!important;z-index:100000!important;width:280px!important;max-height:min(72vh,520px)!important;overflow:auto!important;overscroll-behavior:contain!important;padding:10px!important;
  border:1px solid var(--hub-color-border)!important;border-radius:18px!important;background:var(--hub-color-surface)!important;
  color:var(--hub-color-text)!important;box-shadow:var(--hub-shadow-menu)!important;backdrop-filter:blur(24px)!important;animation:hubMenuIn 140ms var(--hub-ease) both!important
 }
@@ -447,6 +447,9 @@ html[data-theme] .nav .extrasMenu.toolsMenu button:hover,html[data-theme] .nav .
 .hubThemeSwatch.swatch-dark{background:linear-gradient(135deg,#090c12 0 50%,#927cff 50%)!important}
 .hubThemeSwatch.swatch-aurora{background:linear-gradient(135deg,#050b15 0 50%,#73b8ff 50%)!important}
 .hubThemeSwatch.swatch-void{background:linear-gradient(135deg,#07050d 0 50%,#b477ff 50%)!important}
+.hubThemeSwatch.swatch-frost{background:linear-gradient(135deg,#f3f7fb 0 50%,#377bd7 50%)!important}
+.hubThemeSwatch.swatch-opera{background:linear-gradient(135deg,#100f12 0 50%,#ff334f 50%)!important}
+.hubThemeSwatch.swatch-light{background:linear-gradient(135deg,#f4f6f3 0 50%,#87998d 50%)!important}
 @keyframes hubMenuIn{from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 html[data-theme] .desktopHubSidebar{width:236px!important;min-width:236px!important;padding:20px 14px!important;background:var(--hub-color-surface)!important;border-right:1px solid var(--hub-color-border)!important}
 html[data-theme] .desktopHubSidebar button{
