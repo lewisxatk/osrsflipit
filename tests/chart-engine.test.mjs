@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeMarketHistory, observedPriceAt } from "../src/chart-engine.js";
+import { normalizeMarketHistory, observedPriceAt, marketHistoryCsv } from "../src/chart-engine.js";
 
 test("history is sorted chronologically and duplicate timestamps resolve deterministically", () => {
   const rows = normalizeMarketHistory([
@@ -40,4 +40,17 @@ test("empty and malformed inputs safely return an empty series", () => {
   assert.deepEqual(normalizeMarketHistory(null), []);
   assert.deepEqual(normalizeMarketHistory([{ timestamp: "bad" }]), []);
   assert.equal(observedPriceAt(null, "buy"), null);
+});
+
+test("CSV export includes only normalized observed samples and leaves missing prices blank", () => {
+  const csv = marketHistoryCsv([
+    { timestamp: 2000, buy: null, sell: 125, volume: 4 },
+    { timestamp: 1000, buy: 100, sell: 110, volume: 2 },
+    { timestamp: 3000, buy: -1, sell: null, volume: 0 }
+  ], "Abyssal whip");
+  const lines = csv.split("\\n");
+  assert.equal(lines.length, 3);
+  assert.match(lines[1], /Abyssal whip/);
+  assert.match(lines[2], /,125,4$/);
+  assert.ok(!csv.includes("-1"));
 });
