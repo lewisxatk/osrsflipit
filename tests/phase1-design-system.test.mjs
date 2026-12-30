@@ -40,7 +40,10 @@ test("primary, desktop and mobile navigation expose active state and menu contro
 
 test("appearance selector has accessible options and shared responsive styling", () => {
   assert.match(main, /aria-label="Choose appearance"/);
-  assert.match(main, /aria-pressed=\{theme===key\}/);
+  assert.match(main, /aria-pressed=\{theme==="watched"\}/);
+  assert.match(main, /aria-pressed=\{theme==="dark"\}/);
+  assert.match(main, /aria-pressed=\{theme==="aurora"\}/);
+  assert.match(main, /aria-pressed=\{theme==="void"\}/);
   for (const selector of [".hubAppearanceMenu", ".hubAppearanceOption", ".desktopHubSidebar", ".mobileNav", ".mobileMore"]) {
     assert.ok(tokens.includes(selector), `missing responsive design selector ${selector}`);
   }
