@@ -18,14 +18,18 @@ test("Trading Terminal has independent persistent Custom Scanner profiles", () =
   assert.ok(app.includes('"osrshub-terminal-profiles"'));
 });
 
-test("Watched redesign locks the test build to one black-and-orange theme", () => {
+test("Watched remains the default while saved theme preferences are selectable and persistent", () => {
   const watched = readFileSync(new URL("../src/watched-redesign.css", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(app.includes('[theme]=useState("watched")'));
-  assert.ok(app.includes('document.documentElement.dataset.theme="watched"'));
-  assert.ok(app.includes('import "./watched-redesign.css"'));
-  assert.ok(!app.includes("ThemePicker"));
-  assert.ok(!app.includes("Cycle visual theme"));
+  const designSystem = readFileSync(new URL("../src/design-system.css", import.meta.url), "utf8");
+  assert.ok(app.includes('safeRead("osrsflipit-theme","watched")'));
+  assert.ok(app.includes('["watched","dark","aurora","void"]'));
+  assert.ok(app.includes('document.documentElement.dataset.theme=theme'));
+  assert.ok(app.includes('import "./design-system.css"'));
+  assert.ok(designSystem.includes('@import "./watched-redesign.css";'));
+  assert.ok(app.includes('aria-label="Choose appearance"'));
+  assert.ok(app.includes('aria-pressed={theme===key}'));
+  assert.ok(!app.includes('document.documentElement.dataset.theme="watched"'));
   assert.ok(watched.includes("--wh-orange:#ff6a24"));
   assert.ok(watched.includes("--wh-bg:#090a0b"));
   assert.ok(watched.includes('html[data-theme="watched"]{'));
@@ -36,9 +40,9 @@ test("Watched redesign locks the test build to one black-and-orange theme", () =
   assert.ok(watched.includes(".tickerTrack button"));
   assert.ok(watched.includes(".cs-paperdoll"));
   assert.ok(watched.includes(".recharts-cartesian-grid line"));
-  assert.ok(watched.includes(".cs-paperdoll"));
   assert.ok(app.includes("const chartColors=defaultChartColors;"));
-  assert.ok(html.includes('dataset.theme="watched"'));
+  assert.ok(html.includes('dataset.theme=theme'));
+  for (const theme of ["watched", "dark", "aurora", "void"]) assert.ok(html.includes(theme));
 });
 
 test("Watchlist price movement feedback is more visible and respects reduced motion", () => {
@@ -52,25 +56,22 @@ test("Mobile terminal scanner tabs and bottom navigation have bounded sticky/fix
   assert.ok(styles.includes(".mobileNav{position:fixed!important"));
 });
 
-
 test("R51 theme repair forces readable Terminal surfaces and high-contrast Paper profit values", () => {
   assert.ok(styles.includes('html[data-theme="frost"] .tradingTerminal :is('));
   assert.ok(styles.includes('html[data-theme="opera"] .tradingTerminal :is('));
   assert.ok(styles.includes('html[data-theme="light"] .tradingTerminal .green'));
-  assert.ok(styles.includes('color:#087447!important'));
+  assert.ok(styles.includes("color:#087447!important"));
 });
-
 
 test("R52 adds persistent buy/sell graph colour controls and resets to theme defaults", () => {
   assert.ok(app.includes('aria-label="Buy line colour"'));
   assert.ok(app.includes('aria-label="Sell line colour"'));
-  assert.ok(app.includes('osrshub-terminal-buy-color'));
-  assert.ok(app.includes('osrshub-terminal-sell-color'));
-  assert.ok(app.includes('Reset colours'));
+  assert.ok(app.includes("osrshub-terminal-buy-color"));
+  assert.ok(app.includes("osrshub-terminal-sell-color"));
+  assert.ok(app.includes("Reset colours"));
   assert.ok(styles.includes('html[data-theme="frost"] .app :is('));
   assert.ok(styles.includes('html[data-theme="opera"] .app :is('));
 });
-
 
 test("R53 includes accessible, reduced-motion-aware visual effects", () => {
   assert.ok(styles.includes("@keyframes ohFadeUp"));
@@ -80,29 +81,27 @@ test("R53 includes accessible, reduced-motion-aware visual effects", () => {
 });
 
 test("R53 graph colour pickers do not trigger React state updates on every drag event", () => {
-  assert.ok(app.includes('defaultValue={chartColors.buy}'));
-  assert.ok(app.includes('onBlur={e=>{const next=e.currentTarget.value;if(next!==chartColors.buy)setChartBuyColor(next)}}'));
-  assert.ok(app.includes('defaultValue={chartColors.sell}'));
-  assert.ok(app.includes('onBlur={e=>{const next=e.currentTarget.value;if(next!==chartColors.sell)setChartSellColor(next)}}'));
+  assert.ok(app.includes("defaultValue={chartColors.buy}"));
+  assert.ok(app.includes("onBlur={e=>{const next=e.currentTarget.value;if(next!==chartColors.buy)setChartBuyColor(next)}}"));
+  assert.ok(app.includes("defaultValue={chartColors.sell}"));
+  assert.ok(app.includes("onBlur={e=>{const next=e.currentTarget.value;if(next!==chartColors.sell)setChartSellColor(next)}}"));
 });
-
 
 test("R54 Trading Terminal displays and sorts after-tax margin multiplied by GE item limit", () => {
   assert.ok(app.includes('["limitProfit","Margin × item limit"]'));
-  assert.ok(app.includes('item.margin*Number(item.limit)'));
+  assert.ok(app.includes("item.margin*Number(item.limit)"));
   assert.ok(app.includes('sortKey==="limitProfit"?Number(x.margin||0)*Math.max(0,Number(x.limit)||0)'));
 });
 
 test("R54 terminal profiles save immediately and maximum price participates in filtering", () => {
   assert.ok(app.includes('localStorage.setItem("osrshub-terminal-profiles",JSON.stringify(next))'));
-  assert.ok(app.includes('[valid,tableQuery,category,minVolume,minMargin,maxPrice,sortKey,sortDir,scannerTab,quickFilter]'));
+  assert.ok(app.includes("[valid,tableQuery,category,minVolume,minMargin,maxPrice,sortKey,sortDir,scannerTab,quickFilter]"));
   assert.ok(app.includes('setMaxPrice(profile.maxPrice||"")'));
 });
-
 
 test("R55 keeps Potential Profit and ROI as separate named Terminal columns", () => {
   assert.ok(app.includes('["limitProfit","Potential Profit"]'));
   assert.ok(app.includes('["roi","ROI"]'));
-  assert.ok(styles.includes('.tradingTerminal .td-market-table th:nth-child(5)'));
-  assert.ok(styles.includes('.tradingTerminal .td-market-table th:nth-child(6)'));
+  assert.ok(styles.includes(".tradingTerminal .td-market-table th:nth-child(5)"));
+  assert.ok(styles.includes(".tradingTerminal .td-market-table th:nth-child(6)"));
 });
