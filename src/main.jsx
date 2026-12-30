@@ -389,7 +389,7 @@ function TradingTerminal({items,onSelect,siteTheme="aurora",watchlists=[],active
  const [terminalProfiles,setTerminalProfiles]=useState(()=>{const saved=safeRead("osrshub-terminal-profiles",[]);return Array.isArray(saved)?saved.filter(p=>p&&typeof p.name==="string").slice(0,30):[]});
  const [terminalProfileName,setTerminalProfileName]=useState("");
  const [activeTerminalProfile,setActiveTerminalProfile]=useState("");
- const theme=({watched:"graphite",light:"light",frost:"frost",void:"void",opera:"opera",comfort:"graphite",dark:"graphite",aurora:"aurora"}[siteTheme]||"graphite");
+ const theme=({ivory:"light",ink:"graphite",watched:"graphite",light:"light",frost:"frost",void:"void",opera:"opera",comfort:"graphite",dark:"graphite",aurora:"aurora"}[siteTheme]||"graphite");
  useEffect(()=>{try{localStorage.setItem("osrshub-terminal-theme",JSON.stringify(siteTheme))}catch{}},[siteTheme]);
  useEffect(()=>{try{localStorage.setItem("osrshub-terminal-profiles",JSON.stringify(terminalProfiles.slice(0,30)))}catch{}},[terminalProfiles]);
  const [showVolume,setShowVolume]=useState(()=>safeRead("osrshub-terminal-show-volume",true));
