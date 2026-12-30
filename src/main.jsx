@@ -423,8 +423,8 @@ function TradingTerminal({items,onSelect,siteTheme="aurora",watchlists=[],active
  const exportHistory=()=>{const csv=marketHistoryCsv(series,selected?.name||"OSRS item");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=`osrshub-${String(selected?.name||"item").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${range}.csv`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url)};
  const activeChartNotes=chartNotes.filter(note=>Number(note.itemId)===Number(selected?.id));
  const addChartNote=()=>{const point=series[series.length-1],text=annotationDraft.trim().slice(0,64);if(!point||!text)return;setChartNotes(prev=>[...prev,{id:`${selected.id}-${point.timestamp}-${Date.now()}`,itemId:Number(selected.id),timestamp:point.timestamp,text,createdAt:Date.now()}].slice(-200));setAnnotationDraft("")};
- const defaultChartColors={buy:"#F4F1EA",sell:"#FF6A24",grid:"#343638"};
- const chartColors=defaultChartColors;
+ const defaultChartColors=theme==="light"?{buy:"#28694e",sell:"#7f4549",grid:"#ded8ce"}:{buy:"#78b393",sell:"#c18486",grid:"#403a33"};
+ const chartColors={buy:chartBuyColor||defaultChartColors.buy,sell:chartSellColor||defaultChartColors.sell,grid:defaultChartColors.grid};
  useEffect(()=>{try{localStorage.setItem("osrshub-terminal-buy-color",chartBuyColor)}catch{}},[chartBuyColor]);
  useEffect(()=>{try{localStorage.setItem("osrshub-terminal-sell-color",chartSellColor)}catch{}},[chartSellColor]);
  return <section className={`tradingTerminal terminalDesk terminalTheme-${theme}`}>
