@@ -1,0 +1,160 @@
+
+/* Batch A — theme consistency, legibility and shared UI typography.
+   This is an additive repair layer; it does not change product logic or data. */
+html[data-theme]{
+  --hub-font-ui:Inter,"Avenir Next",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --hub-font-display:Inter,"Avenir Next",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html[data-theme] body,
+html[data-theme] button,
+html[data-theme] input,
+html[data-theme] select,
+html[data-theme] textarea{
+  font-family:var(--hub-font-ui)!important;
+  font-synthesis:none;
+}
+html[data-theme] :where(h1,h2,h3,h4,.hero h1,.pageIntro h1,.sectionhead h2){
+  font-family:var(--hub-font-display)!important;
+  font-synthesis:none;
+  letter-spacing:-.025em;
+}
+html[data-theme] :where(small,.eyebrow,.sectionLabel,.fieldLabel){
+  text-shadow:none;
+}
+html[data-theme="ivory"]{
+  --oh-glow:rgba(127,69,73,.09);
+  --oh-shadow:0 8px 24px rgba(48,39,28,.055);
+  --accent:#7f4549;--text:#26231f;--muted:#625b51;--surface:#faf8f2;--surface2:#eee9df;--border:#d8d1c5;
+  --wh-muted:#625b51;--wh-dim:#746d62;
+}
+html[data-theme="ink"]{
+  --oh-glow:rgba(193,132,134,.12);
+  --oh-shadow:0 10px 28px rgba(0,0,0,.24);
+  --accent:#c18486;--text:#f1ece2;--muted:#b6ac9d;--surface:#211f1c;--surface2:#2a2723;--border:#403a33;
+}
+html[data-theme="ivory"] :where(.marketPulse,.marketEvents,.pulseMain,.pulseMetric,.pulseMeter){
+  color:#26231f!important;
+}
+html[data-theme="ivory"] .marketPulse,
+html[data-theme="ivory"] .marketEvents{
+  background:#faf8f2!important;
+  border-color:#d8d1c5!important;
+  box-shadow:0 5px 18px rgba(48,39,28,.045)!important;
+}
+html[data-theme="ivory"] :where(.pulseMain,.pulseMetric,.pulseMeter){
+  background:#f0ece4!important;
+  border-color:#ded7cb!important;
+}
+html[data-theme="ivory"] :where(.marketPulse .eyebrow,.marketEvents .eyebrow){
+  color:#713e42!important;
+  opacity:1!important;
+}
+html[data-theme="ivory"] :where(.pulseMain strong,.pulseMetric b,.eventsToggle strong){
+  color:#26231f!important;
+}
+html[data-theme="ivory"] :where(.pulseMain>span,.pulseMetric small,.pulseMeter small,.eventsToggle small){
+  color:#625b51!important;
+}
+html[data-theme="ivory"] .pulseMetric svg{color:#7f4549!important}
+html[data-theme="ivory"] .pulseMeter i{background:#d8d1c5!important}
+html[data-theme="ivory"] .pulseMeter em{background:#28694e!important}
+html[data-theme="ivory"] .liveBadge{
+  color:#205b43!important;
+  background:#e8f1e9!important;
+  border-color:#b9d2bf!important;
+}
+html[data-theme="ivory"] .liveBadge i{background:#28694e!important}
+html[data-theme="ivory"] .eventsToggle{color:#26231f!important}
+html[data-theme="ivory"] .marketEvents:after{opacity:.25}
+html[data-theme="ivory"] .toolbar .search,
+html[data-theme="ivory"] .searchWithSuggestions{
+  background:#faf8f2!important;
+  color:#26231f!important;
+  border-color:#d8d1c5!important;
+  box-shadow:0 3px 12px rgba(48,39,28,.04)!important;
+}
+html[data-theme="ivory"] .toolbar .search input,
+html[data-theme="ivory"] .searchWithSuggestions input{
+  background:transparent!important;
+  color:#26231f!important;
+  caret-color:#7f4549!important;
+}
+html[data-theme="ivory"] .toolbar .search input::placeholder,
+html[data-theme="ivory"] .searchWithSuggestions input::placeholder{color:#746d62!important;opacity:1!important}
+html[data-theme="ivory"] .toolbar .search>svg,
+html[data-theme="ivory"] .searchWithSuggestions>svg{color:#746d62!important}
+html[data-theme="ivory"] .clearSearch{background:#eee9df!important;color:#494238!important}
+html[data-theme="ivory"] .itemSearchSuggestions,
+html[data-theme="ivory"] .globalResults{
+  background:#faf8f2!important;color:#26231f!important;border-color:#d8d1c5!important;
+}
+html[data-theme="ivory"] .itemSearchSuggestions button,
+html[data-theme="ivory"] .globalResults button{background:#faf8f2!important;color:#26231f!important}
+html[data-theme="ivory"] .itemSearchSuggestions button:hover,
+html[data-theme="ivory"] .itemSearchSuggestions button.bestMatch,
+html[data-theme="ivory"] .globalResults button:hover{background:#eee9df!important}
+html[data-theme="ivory"] .quickToolsLauncher,
+html[data-theme="ivory"] .quickToolsPopover{
+  background:#faf8f2!important;color:#26231f!important;border-color:#d8d1c5!important;
+  box-shadow:0 14px 38px rgba(48,39,28,.14)!important;
+}
+html[data-theme="ivory"] .quickToolsLauncher>svg:first-child,
+html[data-theme="ivory"] .quickToolsTabs button.active{color:#7f4549!important}
+html[data-theme="ivory"] .quickToolsLauncher.active,
+html[data-theme="ivory"] .quickToolsTabs button.active{background:#eee5df!important}
+html[data-theme="ivory"] .quickToolsPopover :where(input,select,button:not(.iconbtn)){
+  background:#f2efe8!important;color:#302c26!important;border-color:#d8d1c5!important;
+}
+html[data-theme="ivory"] .quickToolsPopover button:hover{border-color:#b99591!important}
+html[data-theme="ivory"] .siteFooter{
+  border-color:#d8d1c5!important;color:#625b51!important;
+}
+html[data-theme="ivory"] .footerBrand strong{color:#26231f!important}
+html[data-theme="ivory"] .footerBrand small,
+html[data-theme="ivory"] .footerStatus small{color:#625b51!important}
+html[data-theme="ivory"] .footerMark{
+  background:#7f4549!important;color:#fff!important;box-shadow:none!important;border-radius:7px!important;
+}
+html[data-theme="ivory"] .footerPulse{background:#28694e!important;box-shadow:0 0 0 3px rgba(40,105,78,.12)!important}
+html[data-theme="ink"] :where(.marketPulse,.marketEvents,.pulseMain,.pulseMetric,.pulseMeter){color:#f1ece2!important}
+html[data-theme="ink"] :where(.pulseMain,.pulseMetric,.pulseMeter){background:#2a2723!important;border-color:#403a33!important}
+html[data-theme="ink"] :where(.pulseMain>span,.pulseMetric small,.pulseMeter small,.eventsToggle small){color:#c3b9aa!important}
+html[data-theme="ink"] .toolbar .search,
+html[data-theme="ink"] .searchWithSuggestions{background:#211f1c!important;color:#f1ece2!important;border-color:#403a33!important}
+html[data-theme="ink"] .toolbar .search input,
+html[data-theme="ink"] .searchWithSuggestions input{background:transparent!important;color:#f1ece2!important}
+html[data-theme="ink"] .toolbar .search input::placeholder,
+html[data-theme="ink"] .searchWithSuggestions input::placeholder{color:#b6ac9d!important;opacity:1!important}
+html[data-theme="ink"] .quickToolsLauncher,
+html[data-theme="ink"] .quickToolsPopover{background:#211f1c!important;color:#f1ece2!important;border-color:#403a33!important}
+html[data-theme="ink"] .quickToolsLauncher>svg:first-child,
+html[data-theme="ink"] .quickToolsTabs button.active{color:#d19a9b!important}
+html[data-theme="ink"] .quickToolsPopover :where(input,select,button:not(.iconbtn)){background:#2a2723!important;color:#f1ece2!important;border-color:#403a33!important}
+html[data-theme="ink"] .siteFooter{border-color:#403a33!important;color:#b6ac9d!important}
+html[data-theme="ink"] .footerBrand strong{color:#f1ece2!important}
+html[data-theme="ink"] .footerBrand small,
+html[data-theme="ink"] .footerStatus small{color:#b6ac9d!important}
+html[data-theme="ink"] .footerMark{background:#a96e72!important;color:#fff!important;box-shadow:none!important}
+html[data-theme="ink"] .footerPulse{background:#78b393!important;box-shadow:0 0 0 3px rgba(120,179,147,.12)!important}
+html[data-theme] :where(.primary,.secondary,.filterButton,.loadMore,.rangeButtons button,.quickToolsLauncher,.quickToolsTabs button){
+  font-family:var(--hub-font-ui)!important;
+}
+html[data-theme] :where(button,a,input,select,textarea):focus-visible{
+  outline:2px solid var(--accent,#7f4549)!important;
+  outline-offset:2px!important;
+}
+@media(max-width:700px){
+  html[data-theme="ivory"] .marketPulse{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:9px}
+  html[data-theme="ivory"] .pulseMain{grid-column:1/-1}
+  html[data-theme="ivory"] .pulseMeter{grid-column:1/-1}
+  html[data-theme="ivory"] .pulseMetric{min-width:0;padding:9px 8px}
+  html[data-theme="ivory"] .pulseMetric small{font-size:10px!important}
+  html[data-theme="ivory"] .pulseMain>span{font-size:11px!important}
+  html[data-theme="ivory"] .marketEvents{padding:8px}
+  html[data-theme="ivory"] .eventsToggle{padding:10px!important}
+  html[data-theme="ivory"] .eventsToggle small{font-size:10px!important}
+  html[data-theme="ivory"] .siteFooter{grid-template-columns:1fr;gap:12px;padding:18px 16px 88px}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-theme] .liveBadge i{animation:none!important}
+}
