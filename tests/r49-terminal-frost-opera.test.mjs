@@ -25,6 +25,8 @@ test("Watched remains the default while saved theme preferences are selectable a
   assert.ok(app.includes('safeRead("osrsflipit-theme","watched")'));
   assert.ok(app.includes('["watched","dark","aurora","void","frost","opera","light"]'));
   assert.ok(app.includes('document.documentElement.dataset.theme=theme'));
+  assert.ok(app.includes('saved==="graphite"?"dark":saved'));
+  assert.ok(app.includes('theme==="light"||theme==="frost"?"light":"dark"'));
   assert.ok(app.includes('import "./design-system.css"'));
   assert.ok(designSystem.includes('@import "./watched-redesign.css";'));
   assert.ok(app.includes('aria-label="Choose appearance"'));
@@ -45,6 +47,9 @@ test("Watched remains the default while saved theme preferences are selectable a
   assert.ok(watched.includes(".recharts-cartesian-grid line"));
   assert.ok(app.includes("const chartColors=defaultChartColors;"));
   assert.ok(html.includes('dataset.theme=theme'));
+  assert.ok(html.includes('osrshub-theme'));
+  assert.ok(html.includes('saved==="graphite"'));
+  assert.ok(html.includes('theme==="light"||theme==="frost"?"light":"dark"'));
   for (const theme of ["watched", "dark", "aurora", "void"]) assert.ok(html.includes(theme));
 });
 
