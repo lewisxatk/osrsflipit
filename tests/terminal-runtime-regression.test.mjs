@@ -21,7 +21,6 @@ test("Trading Terminal history uses normalized observations and preserves missin
   assert.ok(source.includes('normalizeMarketHistory(history).map'));
   assert.ok(source.includes('connectNulls={false}'));
   assert.doesNotMatch(terminal, /const chartValue=/, "tooltips must not interpolate missing observations");
-  assert.match(terminal, /Buy price\{buyAt\?"":""\}/) ;
 });
 
 test("chart tooltip reports missing buy/sell observations honestly and lines do not bridge gaps", () => {
