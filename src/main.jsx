@@ -502,7 +502,7 @@ function App() {
   const alertRulesRef=useRef(alertRules),[activeProfileName,setActiveProfileName]=useState(null),[profiles,setProfiles]=useState(()=>{const saved=safeRead("osrsflipit-profiles",[]);const custom=Array.isArray(saved)?saved.filter(x=>!STANDARD_PROFILES.some(s=>s.name===x.name)):[];return [...STANDARD_PROFILES.map(x=>({...x,standard:true})),...custom]});
   const [conditions,setConditions]=useState(()=>safeRead("osrsflipit-filters",[])),[selected,setSelected]=useState(null),[ruleModal,setRuleModal]=useState(false);
   const [editRule,setEditRule]=useState(null),[filterOpen,setFilterOpen]=useState(false),[profileOpen,setProfileOpen]=useState(false),[profileName,setProfileName]=useState("");
-  const [notificationsOpen,setNotificationsOpen]=useState(false),[calculatorOpen,setCalculatorOpen]=useState(false),[extrasOpen,setExtrasOpen]=useState(false),[themeOpen,setThemeOpen]=useState(false),[mobileMoreOpen,setMobileMoreOpen]=useState(false),[toast,setToast]=useState(null),[now,setNow]=useState(Date.now()),[theme,setTheme]=useState(()=>{const saved=safeRead("osrsflipit-theme","watched");return ["watched","dark","aurora","void"].includes(saved)?saved:"watched"});
+  const [notificationsOpen,setNotificationsOpen]=useState(false),[calculatorOpen,setCalculatorOpen]=useState(false),[extrasOpen,setExtrasOpen]=useState(false),[themeOpen,setThemeOpen]=useState(false),[mobileMoreOpen,setMobileMoreOpen]=useState(false),[toast,setToast]=useState(null),[now,setNow]=useState(Date.now()),[theme,setTheme]=useState(()=>{const saved=safeRead("osrsflipit-theme","watched");return ["watched","dark","aurora","void","frost","opera","light"].includes(saved)?saved:"watched"});
   const dark=theme==="dark";
   const [cloudUser,setCloudUser]=useState(null),[cloudLoading,setCloudLoading]=useState(true),[cloudSyncing,setCloudSyncing]=useState(false),[accountOpen,setAccountOpen]=useState(false),[discordStatus,setDiscordStatus]=useState({connected:false,frequency:"instant"}),[detailTiles,setDetailTiles]=useState(()=>{const saved=safeRead("osrsflipit-detail-tiles",null);const base=Array.isArray(saved)&&saved.length?saved:["buy","sell","margin","roi","flipScore","risk","capitalEfficiency","slotProfit","limit","potentialProfit"];return base.includes("volume")?base:[...base,"volume"]}),[columns,setColumns]=useState(()=>{const saved=safeRead("osrsflipit-columns",null);const base=Array.isArray(saved)?saved.filter(x=>x!=="dailyVolume"&&x!=="volume"):[];return [...new Set([...base,"volume","flipScore","riskScore"])].filter(x=>["buy","sell","margin","potentialProfit","roi","volume","flipScore","limit","limitCost","tax","alch","buyUpdated","sellUpdated","updated","riskScore","capitalEfficiency","slotProfit"].includes(x));});
   const DEFAULT_COLUMN_WIDTHS={buy:112,sell:112,margin:105,potentialProfit:130,roi:82,volume:108,flipScore:96,riskScore:90,capitalEfficiency:112,slotProfit:112,limit:88,tax:90,alch:92,buyUpdated:128,sellUpdated:128,updated:120,limitCost:128};
@@ -751,6 +751,15 @@ function App() {
             </button>
             <button type="button" className={"hubAppearanceOption"+(theme==="void"?" active":"")} aria-pressed={theme==="void"} onClick={()=>{setTheme("void");setThemeOpen(false)}}>
               <span className="hubThemeSwatch swatch-void" aria-hidden="true"/><span className="hubAppearanceOptionText"><strong>Void</strong><small>Deep · purple</small></span>{theme==="void" ? <Check size={15}/> : null}
+            </button>
+            <button type="button" className={"hubAppearanceOption"+(theme==="frost"?" active":"")} aria-pressed={theme==="frost"} onClick={()=>{setTheme("frost");setThemeOpen(false)}}>
+              <span className="hubThemeSwatch swatch-frost" aria-hidden="true"/><span className="hubAppearanceOptionText"><strong>Frost</strong><small>Ice · blue-grey</small></span>{theme==="frost" ? <Check size={15}/> : null}
+            </button>
+            <button type="button" className={"hubAppearanceOption"+(theme==="opera"?" active":"")} aria-pressed={theme==="opera"} onClick={()=>{setTheme("opera");setThemeOpen(false)}}>
+              <span className="hubThemeSwatch swatch-opera" aria-hidden="true"/><span className="hubAppearanceOptionText"><strong>Opera</strong><small>Ink · crimson</small></span>{theme==="opera" ? <Check size={15}/> : null}
+            </button>
+            <button type="button" className={"hubAppearanceOption"+(theme==="light"?" active":"")} aria-pressed={theme==="light"} onClick={()=>{setTheme("light");setThemeOpen(false)}}>
+              <span className="hubThemeSwatch swatch-light" aria-hidden="true"/><span className="hubAppearanceOptionText"><strong>Paper</strong><small>Soft · warm white</small></span>{theme==="light" ? <Check size={15}/> : null}
             </button>
           </div>
         ) : null}
