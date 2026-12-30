@@ -59,3 +59,10 @@ Phase 3 must not be marked complete until the latest CI run and visual inspectio
 - Validation workflow includes an automatic test Worker deployment on pushes when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are present. Otherwise it intentionally skips deployment.
 - The test Worker remains `osrshubtest`; production Worker `osrsflipit` must not be touched.
 - Sign-off requires a build artifact whose BUILD-INFO commit equals the branch HEAD, a successful deployment step (or a confirmed permission block), HTTP verification of the test URL, and visual review at desktop/tablet/mobile.
+
+
+## Test deployment trigger clarification
+
+The deployment step is intentionally restricted to push events:
+`github.event_name == 'push'`.
+Pull-request validation runs perform tests, build and Wrangler dry-run only. A successful PR run with a skipped deployment does not prove that Cloudflare secrets are missing. The next push to this branch is the correct way to exercise the isolated test deployment step.
