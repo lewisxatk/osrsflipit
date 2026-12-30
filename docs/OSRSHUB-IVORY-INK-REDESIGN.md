@@ -50,3 +50,12 @@ Implemented on the isolated branch `feat/ivory-ink-design-system`:
 - The test Worker deployment requires the repository's test-only Cloudflare Actions secrets. No production deployment or merge into `main` has been performed.
 
 Phase 3 must not be marked complete until the latest CI run and visual inspection are green.
+
+
+## 2026-12-30 sign-off checkpoint
+
+- Current branch HEAD at checkpoint: `467fd71deedc93639f2f00871560954408f6d97b`.
+- The previously inspected archive was built from `6b69201fbcc5579ce4d1ed59dc1a70c0b160320a`, not the current HEAD, and must not be deployed as the final build.
+- Validation workflow includes an automatic test Worker deployment on pushes when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are present. Otherwise it intentionally skips deployment.
+- The test Worker remains `osrshubtest`; production Worker `osrsflipit` must not be touched.
+- Sign-off requires a build artifact whose BUILD-INFO commit equals the branch HEAD, a successful deployment step (or a confirmed permission block), HTTP verification of the test URL, and visual review at desktop/tablet/mobile.
