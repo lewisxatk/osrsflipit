@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const polish = read("../src/batch-2-polish.css");
+const app = read("../src/main.jsx");
+const design = read("../src/design-system.css");
+test("Batch 2 polish loads after Batch A",()=>assert.ok(design.indexOf('./batch-a-repair.css')<design.indexOf('./batch-2-polish.css')));
+test("Batch 2 styling is scoped to Ivory and Ink",()=>{assert.match(polish,/html\[data-theme="ivory"\]/);assert.match(polish,/html\[data-theme="ink"\]/);assert.doesNotMatch(polish,/data-theme="(?:watched|aurora|void|frost|opera|light|dark)"/)});
+test("Batch 2 improves layout, typography, cards, controls and numerical tables",()=>{for(const selector of ["main",".pageIntro h1",".sectionhead h2",".dashboardCard",".chartbox",".primary","table td"])assert.ok(polish.includes(selector),"missing "+selector);assert.match(polish,/font-variant-numeric:tabular-nums/)});
+test("Batch 2 preserves tablet/mobile navigation and chart controls",()=>{assert.match(polish,/max-width:700px/);assert.match(polish,/max-width:1100px/);assert.match(polish,/\.mobileNav/);assert.match(polish,/\.td-chart-tools/);assert.match(app,/function TradingTerminal/)});
+test("Batch 2 respects reduced motion",()=>assert.match(polish,/prefers-reduced-motion:reduce/));
