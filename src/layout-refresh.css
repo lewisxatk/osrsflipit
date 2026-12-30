@@ -591,3 +591,16 @@ html[data-theme="opera"] body,html[data-theme="opera"] #root,html[data-theme="op
 html[data-theme="light"] body,html[data-theme="light"] #root,html[data-theme="light"] .app{
   background:var(--wh-bg)!important;color:var(--wh-white)!important;
 }
+
+/* Resolve the legacy responsive navigation cascade after all theme layers.
+   Large desktop uses the full header; tablets use the persistent bottom bar;
+   phones use the compact header plus bottom bar. */
+@media(min-width:1367px){
+  html[data-theme] .mobileNav{display:none!important}
+}
+@media(max-width:1100px) and (min-width:701px){
+  html[data-theme] .nav .navlinks{display:none!important}
+}
+@media(max-width:700px){
+  html[data-theme] .nav .navlinks{display:none!important}
+}
