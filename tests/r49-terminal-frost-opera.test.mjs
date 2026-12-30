@@ -18,19 +18,21 @@ test("Trading Terminal has independent persistent Custom Scanner profiles", () =
   assert.ok(app.includes('"osrshub-terminal-profiles"'));
 });
 
-test("Watched remains the default while saved theme preferences are selectable and persistent", () => {
+test("Ivory & Ink is the default while legacy themes remain selectable and persistent", () => {
   const watched = readFileSync(new URL("../src/watched-redesign.css", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const designSystem = readFileSync(new URL("../src/design-system.css", import.meta.url), "utf8");
-  assert.ok(app.includes('safeRead("osrsflipit-theme",safeRead("osrshub-theme","watched"))'));
-  assert.ok(app.includes('["watched","dark","aurora","void","frost","opera","light"]'));
+  assert.ok(app.includes('safeRead("osrsflipit-theme",safeRead("osrshub-theme","ivory"))'));
+  assert.ok(app.includes('["ivory","ink","watched","dark","aurora","void","frost","opera","light"]'));
   assert.ok(app.includes('document.documentElement.dataset.theme=theme'));
   assert.ok(app.includes('saved==="graphite"?"dark":saved'));
-  assert.ok(app.includes('theme==="light"||theme==="frost"?"light":"dark"'));
+  assert.ok(app.includes('theme==="light"||theme==="frost"||theme==="ivory"?"light":"dark"'));
   assert.ok(styles.includes('html[data-theme="dark"]{'));
   assert.ok(app.includes('import "./design-system.css"'));
   assert.ok(designSystem.includes('@import "./watched-redesign.css";'));
   assert.ok(app.includes('aria-label="Choose appearance"'));
+  assert.ok(app.includes('aria-pressed={theme==="ivory"}'));
+  assert.ok(app.includes('aria-pressed={theme==="ink"}'));
   assert.ok(app.includes('aria-pressed={theme==="watched"}'));
   assert.ok(app.includes('aria-pressed={theme==="dark"}'));
   assert.ok(app.includes('aria-pressed={theme==="aurora"}'));
@@ -54,7 +56,7 @@ test("Watched remains the default while saved theme preferences are selectable a
   assert.ok(html.includes('osrshub-theme'));
   assert.ok(html.includes('saved==="graphite"'));
   assert.ok(html.includes('theme==="light"||theme==="frost"?"light":"dark"'));
-  for (const theme of ["watched", "dark", "aurora", "void", "frost", "opera", "light"]) assert.ok(html.includes(theme));
+  for (const theme of ["ivory", "ink", "watched", "dark", "aurora", "void", "frost", "opera", "light"]) assert.ok(html.includes(theme));
 });
 
 test("Watchlist price movement feedback is more visible and respects reduced motion", () => {
