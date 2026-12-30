@@ -54,3 +54,12 @@ test("chart brush resets when selected item or timeframe changes and controls ar
   assert.ok(terminal.includes('aria-label="Export observed chart data as CSV"'));
   assert.ok(terminal.includes('aria-label="Expand chart fullscreen"'));
 });
+
+test("Trading Terminal supports persistent per-item chart annotations and removal", () => {
+  assert.ok(terminal.includes('osrshub-terminal-chart-notes'));
+  assert.ok(terminal.includes('const addChartNote='));
+  assert.ok(terminal.includes('activeChartNotes.map(note=><ReferenceLine'));
+  assert.ok(terminal.includes('aria-label="Chart annotation text"'));
+  assert.ok(terminal.includes('aria-label="Add chart annotation"'));
+  assert.ok(terminal.includes('Remove annotation'));
+});
