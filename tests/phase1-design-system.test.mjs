@@ -17,7 +17,7 @@ test("the app uses one ordered global design-system entry point", () => {
 });
 
 test("appearance preference is persisted, validated and applied before the app paints", () => {
-  for (const theme of ["watched", "dark", "aurora", "void"]) {
+  for (const theme of ["watched", "dark", "aurora", "void", "frost", "opera", "light"]) {
     assert.ok(main.includes(`"${theme}"`));
     assert.ok(boot.includes(`"${theme}"`));
   }
