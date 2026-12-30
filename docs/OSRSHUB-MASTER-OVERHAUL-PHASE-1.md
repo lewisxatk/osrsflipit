@@ -1,72 +1,66 @@
 # OSRS Hub Master Overhaul — Phase 1
 
-**Branch:** `feat/combat-studio-engine-intelligence`  
-**Pre-completion baseline:** `901d7c2dd40db5063faf1905fffd14f9ea4a3e82`  
-**Rollback branch:** `backup/pre-phase-1-completion-2026-12-30`  
-**Scope:** Shared design system, global styling pipeline, navigation, appearance and responsive UI foundations.
+**Branch:** feat/combat-studio-engine-intelligence  
+**Pre-completion baseline:** 901d7c2dd40db5063faf1905fffd14f9ea4a3e82  
+**Rollback branch:** backup/pre-phase-1-completion-2026-12-30
 
-## Phase 1 deliverables
+## Scope and implementation
+
+Phase 1 establishes a coherent global presentation layer, improves desktop/tablet/mobile navigation, makes existing appearance presets selectable and persistent, and provides an explicit style entry point while retaining legacy selector contracts.
 
 ### Navigation and information architecture
+- Rebuilt the primary header navigation as semantic landmarks with concise destinations: Home, Trading, Account, Combat and Tools.
+- Kept the broader desktop workspace sidebar. Combat Studio is included there so it remains reachable at tablet widths where the primary row collapses.
+- Added active destination state via aria-current for primary, sidebar and mobile destinations.
+- Replaced the mobile More panel's direct DOM class manipulation with React-controlled state. The panel includes Combat Studio and existing specialist tools.
+- Menus close on outside pointer interaction, Escape and route changes.
+- Preserved existing routes, direct URL paths and hidden legacy destinations. No route slug was removed or renamed.
+- Preserved global item search, calculator, notifications, account / Discord login, data refresh and existing application actions. The compact mobile header retains an account/login control.
 
-- Rebuilt the desktop primary navigation as a semantic navigation landmark with shorter, clearer destinations: Home, Trading, Account, Combat and Tools.
-- Kept the desktop workspace sidebar for broader navigation and tool discovery.
-- Added explicit active-route indicators and accessible `aria-current` state to primary links, sidebar links and mobile destinations.
-- Rebuilt the mobile More panel as React-controlled state rather than direct DOM class mutation; included Combat Studio and existing tools.
-- Added clear dismissal behaviour for menus and popovers: click-away, Escape and route navigation.
-- Preserved all existing route slugs and the hidden/directly routable destinations. No route renames or route deletions were made.
-- Preserved global item search, notifications, calculator, Discord sign-in and refresh controls in the desktop shell.
+### Appearance and theme preferences
+- Replaced hard-coded Watched-only React theme state with a validated, persistent appearance preference.
+- Added an accessible chooser for all seven complete theme presets already supported by the app CSS: Watched (default), Graphite (existing dark value), Aurora, Void, Frost, Opera and Paper (existing light value).
+- Added descriptive names, colour swatches and explicit pressed state for the active preset.
+- Startup script restores the saved choice before first paint to reduce theme flash.
+- Both existing preference keys (osrsflipit-theme and osrshub-theme) remain supported. The legacy graphite value migrates to dark.
+- Native browser color-scheme metadata is set to light for Frost/Paper and dark for other presets.
+- Existing local persistence and cloud-sync code continues to save both preference keys. Watched remains the default for new or invalid preferences.
 
-### Appearance and theme behaviour
-
-- Replaced the hard-coded Watched-only state with validated React state backed by the existing `osrsflipit-theme` preference.
-- Added an accessible Appearance chooser with Watched, Graphite, Aurora and Void options, descriptions, swatches and pressed-state feedback.
-- Applied the saved theme before first paint in `index.html` to avoid a visible theme flash.
-- Preserved the existing `osrshub-theme` / `osrsflipit-theme` persistence effects and cloud sync path.
-- Kept Watched as the default for new users and invalid stored values.
-
-### Global style architecture and shared UI language
-
-- Added `src/design-system.css` as the single global stylesheet entry point.
-- Preserved the exact historical cascade order of `styles.css`, `upgrade.css`, `osrshub2.css`, `watched-redesign.css` and `layout-refresh.css`. Vite resolves the ordered CSS imports into the app's built stylesheet.
-- This is a safe consolidation of the global import/cascade boundary, not a destructive removal of legacy page rules. The large legacy sheets remain separate source layers while selector ownership and page dependencies are migrated; physically merging or deleting them without a complete migration would risk regressions.
-- Expanded `layout-refresh.css` into the final shared presentation layer for header navigation, dropdowns, appearance menu, sidebar, mobile navigation, page headings, buttons, inputs, cards, tables, dialogs, notifications, empty/loading states and focus behaviour.
-- Added tablet and mobile breakpoints, reduced-motion handling and forced-colour focus styling.
-- Existing React page components and their class contracts are retained. No parallel set of unused UI components was introduced.
+### Global styles and shared UI language
+- Added src/design-system.css as the single application-level stylesheet entry point.
+- Preserved the existing global cascade order: styles.css, upgrade.css, osrshub2.css, watched-redesign.css and layout-refresh.css.
+- This consolidates the import boundary and build entry point, not the physical source files. Legacy sheets remain separate because they contain large overlapping page-specific selectors and no complete selector-ownership map exists. Removing or flattening them in this pass would create unnecessary regression risk.
+- Extended layout-refresh.css to provide consistent presentation for navigation, menus, appearance selection, sidebar, mobile bottom navigation, page headings, buttons, inputs, cards, tables, dialogs, notifications, empty/loading states and focus states.
+- Added tablet/mobile rules, reduced-motion handling and forced-colour accessibility styling.
+- Existing React component contracts and class names are retained; no second unused UI component set was introduced.
 
 ## Files changed
+- src/main.jsx — one design-system import; desktop primary navigation; sidebar and mobile navigation; accessible active state; React-controlled menus; seven-option appearance chooser and preference migration.
+- index.html — pre-paint validated theme restoration, both legacy preference keys, Graphite alias migration and correct native light/dark scheme.
+- src/design-system.css — new ordered global stylesheet entry point.
+- src/layout-refresh.css — semantic tokens; shared component presentation; responsive navigation and themes; accessible menu and mobile login handling.
+- .github/workflows/validate.yml — optional test-only deployment when both Cloudflare GitHub Actions secrets are present.
+- tests/phase1-design-system.test.mjs — Phase 1 design-system, navigation, theme and accessibility contract tests.
+- tests/r40-workspaces.test.mjs — route/navigation assertions updated for shorter labels and Combat Studio availability.
+- tests/r44-redesign.test.mjs — primary navigation assertions updated for the redesigned shell.
+- tests/r49-terminal-frost-opera.test.mjs — obsolete Watched-only lock assertions replaced with theme preference and migration checks; existing Terminal regressions retained.
+- docs/OSRSHUB-MASTER-OVERHAUL-PHASE-1.md — implementation and acceptance record.
 
-- `src/main.jsx` — global stylesheet entry point; accessible navigation landmarks and active states; theme state, appearance selector and menu lifecycle; React-controlled mobile navigation.
-- `index.html` — safe pre-paint restoration of a validated saved theme.
-- `src/layout-refresh.css` — responsive navigation and shared component presentation layer.
-- `src/design-system.css` — new ordered global stylesheet entry point.
-- `tests/phase1-design-system.test.mjs` — new Phase 1 design-system/navigation contract tests.
-- `tests/r40-workspaces.test.mjs` — updated Combat Studio route assertion for the new shortened navigation labels and dedicated tools destinations.
-- `tests/r44-redesign.test.mjs` — updated navigation regression assertions for the new desktop primary nav.
-- `tests/r49-terminal-frost-opera.test.mjs` — replaced the obsolete Watched-only lock assertion with saved multi-theme persistence and pre-paint restoration checks.
-- `.github/workflows/validate.yml` — optional test-only Worker deployment on development-branch pushes when both Cloudflare secrets are configured.
+## Preservation
 
-## Preservation and regression scope
+No market price formulas, margin/tax calculations, item data, chart logic, trading algorithms, API routes, D1 schema, Discord OAuth logic, account data formats or Combat Studio calculations were intentionally modified. Existing route names and data/business logic are preserved. No D1 migration was run.
 
-No market price formulas, margin/tax calculations, item data, charts, trading logic, API routes, D1 schema, Discord OAuth logic, account data formats, Combat Studio calculations or business logic were intentionally changed. Existing route names and destinations are preserved; only visible labels and menu interaction semantics are improved.
+## Deployment and release safety
+- Test deployment uses npm run deploy:test and wrangler.test.jsonc, targeting Worker osrshubtest and its isolated D1 database.
+- CI's optional test deployment only runs on a development-branch push and only when CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are available as GitHub Actions secrets.
+- Production Worker, production D1 and main are not targets. No production deployment or merge has been performed.
 
-The full existing regression suite remains the main preservation gate. New Phase 1 tests cover the stylesheet entry point, appearance preference validation, primary/sidebar/mobile active states, accessible menus and accessibility CSS contracts.
+## Verification record
+- Regression suite, production bundle and Wrangler test-config dry run must be recorded from the final development-branch workflow run.
+- Test Worker activation is blocked when the two Cloudflare Actions secrets are not configured. A dry run does not deploy the site.
+- Browser visual inspection must use the test Worker version built from the final branch commit. Known deployed test Worker version 38 was created on 14 December 2026 and predates this Phase 1 completion work; it is not visual sign-off.
+- Production deployment was not performed and is not authorised.
 
-## Deployment safety
+## Acceptance boundary
 
-- The test deployment command remains `npm run deploy:test`, which explicitly uses `wrangler.test.jsonc`.
-- CI now deploys only on a push event and only when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secrets are configured.
-- The Worker target and database are the isolated test resources. No D1 migration is run by this workflow.
-- The production `deploy` script and `main` branch are not used by Phase 1.
-
-## Visual verification
-
-A final browser inspection must use the test Worker version built from the current Phase 1 commit. A stale test Worker or a successful Wrangler dry-run is not visual sign-off. Desktop, tablet and mobile should be checked for clipped navigation, overlap, horizontal overflow, correct active states and correct theme restoration.
-
-## Acceptance record
-
-- Implementation: complete in the development branch.
-- Regression/build: pending the newest CI run.
-- Test Worker deployment: conditional on the repository's Cloudflare Actions secrets; verify the resulting Worker version and commit annotation before treating as deployed.
-- Browser visual verification: pending a test deployment built from the final Phase 1 source.
-- Production deployment: not performed and not authorised.
+Code changes, regression results and browser/test-Worker evidence are tracked separately. Phase 1 must not be marked fully verified until the current branch passes CI and a test Worker built from that commit is visually inspected at desktop, tablet and mobile sizes.
