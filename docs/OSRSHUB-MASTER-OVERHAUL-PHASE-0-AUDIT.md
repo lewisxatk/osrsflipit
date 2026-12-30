@@ -158,3 +158,50 @@ Target SHA:
 `532307f6c6b37df645f10356233e64da1c34942c`
 
 No application code, Worker code, database migration or production deployment was changed during this audit.
+
+
+## 10. Follow-up verification (2026-12-30)
+
+### CI for the audit commit
+
+The workflow triggered by the audit-document commit has now completed:
+
+- Run #169, ID `52640694995`.
+- Commit: `23aec14f4793d5c271f244fa836a782e74d808af`.
+- Conclusion: **success**.
+- Regression tests, production build and versioned ZIP packaging all completed successfully.
+- A versioned build artifact was uploaded: `osrshub-23aec14f4793d5c271f244fa836a782e74d808af-build-zips`.
+
+### Live mobile visual baseline
+
+Cloudflare Browser Rendering successfully captured a live screenshot of the active test preview at **390 × 844 CSS pixels**, mobile emulation enabled.
+
+Visual observations from the screenshot:
+
+- Mobile layout is present and the bottom navigation is visible with Home, Market, Trading, Account and Menu.
+- The dashboard uses a dark charcoal/green palette with orange accents, bordered panels and a two-column metric-card layout.
+- The hero heading wraps into a compact mobile composition and its two primary actions remain visible.
+- The top utility/header row is compressed into logo, search and utility controls.
+- The mobile view shows no obvious horizontal page overflow in the captured viewport.
+- The first viewport is visually coherent, but some micro-labels and utility labels are small at phone width and should be assessed during the later responsive design phase.
+- This screenshot is a baseline of the currently deployed test preview, not of the latest development commit.
+
+A desktop screenshot and tablet screenshot were not successfully obtained in this verification session because Cloudflare Browser Rendering returned HTTP 429 rate-limit responses after the successful mobile capture. They remain unverified; no claim is made that all three responsive sizes were visually inspected.
+
+### Test deployment source mapping
+
+The Cloudflare API confirms that the active `osrshubtest` deployment was created **2026-12-14T14:05:34Z**, using version `31e00875-d6f9-4f14-95a4-f3483b2dc5ca` (version number 38).
+
+The audited GitHub development commit `532307f6c6b37df645f10356233e64da1c34942c` and the Phase 0 audit commit `23aec14f4793d5c271f244fa836a782e74d808af` were created on **2026-12-29**. The Cloudflare version metadata does not contain a `workers/commit_sha` annotation.
+
+**Conclusion:** the active test deployment predates the audited development commits by approximately 15 days. It cannot be treated as a deployment of the audited HEAD. The test Worker must be deployed from the intended development commit before it can serve as the Phase 1 visual verification target. No deployment was triggered in this audit.
+
+### Final Phase 0 status
+
+- Repository, branch, backup, codebase, CI and Cloudflare baselines: complete.
+- CI for the Phase 0 audit commit: passed.
+- Mobile visual baseline: captured and inspected.
+- Desktop and tablet visual baselines: outstanding due Cloudflare Browser Rendering rate limiting.
+- Exact deployment-to-commit match: resolved as **not matching / not proven**; the active deployment is stale and predates the audited commits.
+
+**Phase 0 remains PARTIALLY COMPLETE** until desktop and tablet visual baselines are captured and the intended test commit is deployed and verified. This is an evidence-based hold, not a code implementation failure.
