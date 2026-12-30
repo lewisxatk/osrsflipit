@@ -12,6 +12,7 @@ Turn the existing OSRS trading charts into a professional market-analysis experi
 - Retains missing buy/sell values as null instead of dropping one side of a timestamp. All Trading Terminal buy/sell line and area series and Item Analytics comparison lines explicitly break across missing observations. Tooltip values now show an em dash for missing observations and never interpolate or carry forward a neighbouring price.
 - Added unit tests for ordering, duplicate handling, invalid data, missing series values and safe empty inputs. Added runtime regression coverage to ensure the Terminal tooltip cannot fabricate prices and every relevant series breaks across missing observations.
 - Added a Recharts Brush navigator for selecting a visible time window, an explicit reset-zoom control, fullscreen chart expansion and CSV export of normalized observed history. CSV keeps missing buy/sell values blank rather than interpolating them.
+- Added per-item chart annotations: users can label the latest observed sample, notes are persisted locally, rendered as chart reference markers and can be individually removed.
 - Refined chart toolbar hierarchy and theme-aware control surfaces after live desktop/mobile inspection: compact wrapped control rows, consistent focus rings, no oversized white default buttons, and fullscreen chart sizing.
 - Existing Trading Terminal timeframes, buy/sell toggles, volume bars, line/area modes, crosshair, colour preferences, comparison selection, historical replay and Item Analytics multi-graph views remain intact.
 - Kept Recharts because it is already integrated and the current evidence does not justify a high-risk library replacement. A performance/feature comparison against Lightweight Charts remains a separate measured decision; do not replace the engine on assumption alone.
@@ -20,7 +21,7 @@ Turn the existing OSRS trading charts into a professional market-analysis experi
 - src/chart-engine.js — new pure chart-history normalization helpers.
 - src/main.jsx — normalizes Trading Terminal historical data and retry results; explicitly preserves chart gaps with connectNulls=false; derives margin series from normalized observations.
 - tests/chart-engine.test.mjs — chart data integrity and CSV export tests.
-- tests/terminal-runtime-regression.test.mjs — retained terminal control regression checks and added Brush/fullscreen/export coverage.
+- tests/terminal-runtime-regression.test.mjs — retained terminal control regression checks and added Brush/fullscreen/export/annotation coverage.
 - docs/OSRSHUB-MASTER-OVERHAUL-PHASE-2.md — phase implementation and verification record.
 
 ## Preservation
