@@ -158,3 +158,90 @@ html[data-theme] :where(button,a,input,select,textarea):focus-visible{
 @media(prefers-reduced-motion:reduce){
   html[data-theme] .liveBadge i{animation:none!important}
 }
+
+/* Batch A final acceptance pass: make market intelligence surfaces opaque,
+   explicit and self-contained. Legacy theme layers used translucent
+   color-mix surfaces here, which allowed the canvas/glow behind them to
+   wash out small text and metric contrast on some mobile renderings. */
+html[data-theme="ivory"] .marketPulse,
+html[data-theme="ivory"] .marketEvents{
+  position:relative!important;
+  isolation:isolate!important;
+  background:#faf8f2!important;
+  background-image:none!important;
+  color:#26231f!important;
+  border:1px solid #d8d1c5!important;
+  opacity:1!important;
+}
+html[data-theme="ivory"] .marketPulse .pulseGlow{display:none!important}
+html[data-theme="ivory"] .marketPulse .pulseMain,
+html[data-theme="ivory"] .marketPulse .pulseMetric,
+html[data-theme="ivory"] .marketPulse .pulseMeter{
+  position:relative!important;
+  z-index:1!important;
+  background:#eee9df!important;
+  background-image:none!important;
+  color:#26231f!important;
+  border:1px solid #d8d1c5!important;
+  opacity:1!important;
+}
+html[data-theme="ivory"] .marketPulse :where(strong,b,small,span,svg){
+  opacity:1!important;
+}
+html[data-theme="ivory"] .marketPulse .pulseMain .eyebrow,
+html[data-theme="ivory"] .marketEvents .eyebrow{color:#713e42!important}
+html[data-theme="ivory"] .marketPulse .pulseMain strong,
+html[data-theme="ivory"] .marketPulse .pulseMetric b,
+html[data-theme="ivory"] .marketPulse .pulseMeter b,
+html[data-theme="ivory"] .marketEvents .eventsToggle strong{color:#26231f!important}
+html[data-theme="ivory"] .marketPulse .pulseMain>span,
+html[data-theme="ivory"] .marketPulse .pulseMetric small,
+html[data-theme="ivory"] .marketPulse .pulseMeter small,
+html[data-theme="ivory"] .marketEvents .eventsToggle small{color:#625b51!important}
+html[data-theme="ivory"] .marketEvents .eventsToggle{
+  background:#faf8f2!important;color:#26231f!important;opacity:1!important;
+}
+html[data-theme="ivory"] .marketEvents .eventRows{
+  background:#faf8f2!important;
+}
+html[data-theme="ivory"] .marketEvents .eventRows button{
+  background:#eee9df!important;color:#26231f!important;border:1px solid #d8d1c5!important;
+}
+html[data-theme="ivory"] .marketEvents .eventRows button :where(strong,b){color:#26231f!important}
+html[data-theme="ivory"] .marketEvents .eventRows button small{color:#625b51!important}
+html[data-theme="ink"] .marketPulse,
+html[data-theme="ink"] .marketEvents{
+  position:relative!important;isolation:isolate!important;
+  background:#211f1c!important;background-image:none!important;color:#f1ece2!important;
+  border:1px solid #403a33!important;opacity:1!important;
+}
+html[data-theme="ink"] .marketPulse .pulseGlow{display:none!important}
+html[data-theme="ink"] .marketPulse .pulseMain,
+html[data-theme="ink"] .marketPulse .pulseMetric,
+html[data-theme="ink"] .marketPulse .pulseMeter{
+  position:relative!important;z-index:1!important;
+  background:#2a2723!important;background-image:none!important;color:#f1ece2!important;
+  border:1px solid #403a33!important;opacity:1!important;
+}
+html[data-theme="ink"] .marketPulse :where(strong,b,small,span,svg){opacity:1!important}
+html[data-theme="ink"] .marketPulse .pulseMain .eyebrow,
+html[data-theme="ink"] .marketEvents .eyebrow{color:#d19a9b!important}
+html[data-theme="ink"] .marketPulse .pulseMain strong,
+html[data-theme="ink"] .marketPulse .pulseMetric b,
+html[data-theme="ink"] .marketPulse .pulseMeter b,
+html[data-theme="ink"] .marketEvents .eventsToggle strong{color:#f1ece2!important}
+html[data-theme="ink"] .marketPulse .pulseMain>span,
+html[data-theme="ink"] .marketPulse .pulseMetric small,
+html[data-theme="ink"] .marketPulse .pulseMeter small,
+html[data-theme="ink"] .marketEvents .eventsToggle small{color:#c3b9aa!important}
+html[data-theme="ink"] .marketEvents .eventsToggle{background:#211f1c!important;color:#f1ece2!important;opacity:1!important}
+html[data-theme="ink"] .marketEvents .eventRows{background:#211f1c!important}
+html[data-theme="ink"] .marketEvents .eventRows button{background:#2a2723!important;color:#f1ece2!important;border:1px solid #403a33!important}
+html[data-theme="ink"] .marketEvents .eventRows button :where(strong,b){color:#f1ece2!important}
+html[data-theme="ink"] .marketEvents .eventRows button small{color:#c3b9aa!important}
+html[data-theme="ivory"] .marketPulse .pulseMeter i{background:#d8d1c5!important}
+html[data-theme="ivory"] .marketPulse .pulseMeter em{background:#28694e!important}
+html[data-theme="ink"] .marketPulse .pulseMeter i{background:#403a33!important}
+html[data-theme="ink"] .marketPulse .pulseMeter em{background:#78b393!important}
+html[data-theme="ivory"] .marketPulse .pulseMetric svg{color:#7f4549!important}
+html[data-theme="ink"] .marketPulse .pulseMetric svg{color:#d19a9b!important}
