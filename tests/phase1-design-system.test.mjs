@@ -53,4 +53,7 @@ test("appearance selector has accessible options and shared responsive styling",
   assert.match(tokens, /prefers-reduced-motion/);
   assert.match(tokens, /forced-colors/);
   assert.ok(tokens.includes('html[data-theme="watched"] .nav>.loginButton{display:flex!important;'));
+  for (const theme of ["dark", "aurora", "void", "frost", "opera", "light"]) {
+    assert.ok(tokens.includes(`html[data-theme="${theme}"]{`), `missing ${theme} palette bridge`);
+  }
 });
