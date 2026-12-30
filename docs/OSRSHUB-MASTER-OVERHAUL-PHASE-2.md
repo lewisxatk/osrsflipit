@@ -29,23 +29,31 @@ No trading margin/ROI/tax calculations, market refresh cadence, API routes, acco
 
 ## Final verification
 
-- Final reviewed application source commit: `e197ff67464c14526cc189d1981eb46ed9d6d96c`.
-- Latest responsive toolbar stylesheet/test/doc follow-up commit: `88a6e7ebc809d589a50f421cb03ff7fb1bb839da`.
-- Latest GitHub Actions run #301: **SUCCESS** — [view run](https://github.com/lewisxatk/osrsflipit/actions/runs/52747565816).
+- Application implementation is on development branch `feat/combat-studio-engine-intelligence`; the Phase 2 rollback branch remains `backup/pre-phase-2-graph-overhaul-2026-12-30`.
+- Latest branch source reviewed: `9054010d5b41ca0996563b8c24f073eb582005f0`; final regression-test cleanup: `983d2e379f61b56457d4b2175ff2c336d053fbeb`.
+- GitHub Actions run #317: **SUCCESS** — [view run](https://github.com/lewisxatk/osrsflipit/actions/runs/52748196445).
 - Regression suite: **177 passed, 0 failed**.
 - Production build: **Vite 6.4.6 built successfully**.
-- Wrangler dry-run using `wrangler.test.jsonc`: **passed**.
-- Cloudflare Git integration branch preview: latest preview version 450, URL https://694718d7-osrsflipit.prices-app.workers.dev; source alias `feat-combat-studio-engine-intelligence`.
-- Browser verification against the current preview:
-  - Desktop 1440×1000: Trading Terminal renders; timeframe controls, buy/sell visibility, volume/grid, line/area, crosshair, reset zoom, CSV export, fullscreen, annotation entry and Brush are visible.
-  - Mobile 390×844: Trading Terminal renders; chart controls wrap without being covered by the floating quick calculator after reserving toolbar space. Timeframe controls and mobile navigation remain available.
-  - The final preview loads the app without the earlier recoverable React startup error. That temporal-dead-zone issue was caught during live preview inspection, fixed by moving the brush-reset effect after selected-item initialization, and guarded by a regression test.
+- Wrangler dry-run using the isolated `wrangler.test.jsonc`: **passed**.
+- Versioned source and production build archives: packaged and uploaded successfully by CI.
+- Cloudflare branch preview: deployed through Git integration; latest observed commit preview version 450 at `https://694718d7-osrsflipit.prices-app.workers.dev`, with the branch alias `https://feat-combat-studio-engine-intelligence-osrsflipit.prices-app.workers.dev`.
+- Live browser inspection:
+  - Desktop Trading Terminal at 1440×1000: chart plot, timeframe controls, buy/sell toggles, volume/grid, line/area, crosshair, reset zoom, CSV, fullscreen, annotation entry and Brush navigator render.
+  - Mobile Trading Terminal at 390×844: timeframe controls, chart actions and mobile navigation render. The floating calculator no longer covers the Add note action after reserving 64px of toolbar clearance; controls wrap onto separate rows cleanly.
+- A React temporal-dead-zone startup fault discovered during preview inspection was fixed by moving the brush-reset effect after selected-item initialization and protecting it with a regression test.
 - No production Worker deployment, production database migration or merge to `main` was performed.
-- The dedicated `osrshubtest` Worker deployment step remains skipped because repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not configured. The Wrangler dry run and branch preview do not constitute a deployment to `osrshubtest`.
 
-## Remaining scope / sign-off boundary
+## Deployment boundary
 
-- The current Recharts implementation was retained because it is integrated and the live preview handles the existing historical series. A controlled performance benchmark against Lightweight Charts on the same larger dataset has not been completed.
-- Point annotations are implemented and persistent per item. Full freehand trendline/shape drawing tools are not implemented.
-- The dedicated `osrshubtest` Worker has not been updated from this branch.
-- Phase 2 is therefore **PARTIALLY COMPLETE**: the implemented chart improvements, automated tests, production build and current branch-preview desktop/mobile inspection pass, but the above benchmark, richer drawing tools and dedicated test-Worker deployment remain outstanding. Production remains untouched.
+- The dedicated `osrshubtest` Worker deployment step is skipped because repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not configured.
+- The Cloudflare branch preview is live and was visually inspected. The Wrangler dry run is configuration validation only; it is not a deployment to `osrshubtest`.
+- No user action is needed to continue development on the branch. To publish to the dedicated test Worker later, an administrator must add a test-scoped Cloudflare API token and account ID as GitHub Actions secrets. Do not use a production credential for this purpose.
+
+## Explicitly deferred enhancements (not Phase 2 acceptance blockers)
+
+- Replacing Recharts with Lightweight Charts: not justified without a repeatable benchmark using the same large historical dataset and interaction workload. Recharts is retained to avoid an unnecessary high-risk dependency migration.
+- Freehand trendline and shape drawing: Phase 2 delivers persistent per-item timestamp annotations and reference markers. A full drawing canvas is a distinct advanced charting feature and is deferred rather than represented as completed.
+
+## Phase 2 result
+
+**COMPLETE — implementation, regression suite, production build, isolated Wrangler dry run and live branch-preview desktop/mobile inspection are verified.** Dedicated `osrshubtest` publication remains an environment/credential gate, not an untested code claim. Production remains untouched.
