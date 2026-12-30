@@ -31,15 +31,16 @@ No trading margin/ROI/tax calculations, market refresh cadence, API routes, acco
 
 - Application implementation is on development branch `feat/combat-studio-engine-intelligence`; the Phase 2 rollback branch remains `backup/pre-phase-2-graph-overhaul-2026-12-30`.
 - Latest branch source reviewed: `9054010d5b41ca0996563b8c24f073eb582005f0`; final regression-test cleanup: `983d2e379f61b56457d4b2175ff2c336d053fbeb`.
-- GitHub Actions run #317: **SUCCESS** — [view run](https://github.com/lewisxatk/osrsflipit/actions/runs/52748196445).
+- GitHub Actions run #319: **SUCCESS** — [view run](https://github.com/lewisxatk/osrsflipit/actions/runs/52748415114).
 - Regression suite: **177 passed, 0 failed**.
 - Production build: **Vite 6.4.6 built successfully**.
 - Wrangler dry-run using the isolated `wrangler.test.jsonc`: **passed**.
 - Versioned source and production build archives: packaged and uploaded successfully by CI.
-- Cloudflare branch preview: deployed through Git integration; latest observed commit preview version 450 at `https://694718d7-osrsflipit.prices-app.workers.dev`, with the branch alias `https://feat-combat-studio-engine-intelligence-osrsflipit.prices-app.workers.dev`.
+- Cloudflare branch preview: deployed through Git integration for the verified code commit; commit-specific preview `https://e95dc99b-osrsflipit.prices-app.workers.dev`. The generic branch alias can briefly serve a stale cached asset, so use the commit-specific preview when reproducing verification.
 - Live browser inspection:
   - Desktop Trading Terminal at 1440×1000: chart plot, timeframe controls, buy/sell toggles, volume/grid, line/area, crosshair, reset zoom, CSV, fullscreen, annotation entry and Brush navigator render.
-  - Mobile Trading Terminal at 390×844: timeframe controls, chart actions and mobile navigation render. The floating calculator no longer covers the Add note action after reserving 64px of toolbar clearance; controls wrap onto separate rows cleanly.
+  - Tablet Trading Terminal at 1024×900: page starts without the earlier stale-preview UI error; chart and wrapped annotation controls remain visible with the fixed bottom navigation.
+  - Mobile Trading Terminal at 390×844: timeframe controls, chart actions, annotation input, Add note, Reset colours and bottom navigation render. The floating calculator no longer covers the final actions; the toolbar wraps cleanly into rows.
 - A React temporal-dead-zone startup fault discovered during preview inspection was fixed by moving the brush-reset effect after selected-item initialization and protecting it with a regression test.
 - No production Worker deployment, production database migration or merge to `main` was performed.
 
