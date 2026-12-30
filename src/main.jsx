@@ -382,7 +382,7 @@ function TradingTerminal({items,onSelect,siteTheme="aurora",watchlists=[],active
  const [brushWindow,setBrushWindow]=useState(null);
  const [annotationDraft,setAnnotationDraft]=useState("");
  const [chartNotes,setChartNotes]=useState(()=>{const saved=safeRead("osrshub-terminal-chart-notes",[]);return Array.isArray(saved)?saved.slice(-200):[]});
- useEffect(()=>{setBrushWindow(null)},[selected?.id,range]);
+
  useEffect(()=>{try{localStorage.setItem("osrshub-terminal-chart-notes",JSON.stringify(chartNotes.slice(-200)))}catch{}},[chartNotes]);
  const [legacyWatchIds,setLegacyWatchIds]=useState(()=>safeRead("osrshub-terminal-watch",[]).map(Number).slice(0,25));
  const [tableQuery,setTableQuery]=useState(""),[sortKey,setSortKey]=useState("volume"),[sortDir,setSortDir]=useState("desc"),[category,setCategory]=useState("all"),[minVolume,setMinVolume]=useState(""),[minMargin,setMinMargin]=useState(""),[maxPrice,setMaxPrice]=useState(""),[chartMode,setChartMode]=useState("both"),[scannerTab,setScannerTab]=useState("scanner"),[quickFilter,setQuickFilter]=useState("all"),[compareIds,setCompareIds]=useState(()=>safeRead("osrshub-terminal-compare",[]));
@@ -402,6 +402,7 @@ function TradingTerminal({items,onSelect,siteTheme="aurora",watchlists=[],active
  const priorPrices=useRef({});
  useEffect(()=>{const next={};for(const item of items){const id=Number(item.id),prev=priorPrices.current[id];if(prev){if(Number(item.buy)!==Number(prev.buy))next[id+":buy"]=Number(item.buy)>Number(prev.buy)?"up":"down";if(Number(item.sell)!==Number(prev.sell))next[id+":sell"]=Number(item.sell)>Number(prev.sell)?"up":"down";}priorPrices.current[id]={buy:item.buy,sell:item.sell};}if(Object.keys(next).length){setPriceFlashes(next);const timer=setTimeout(()=>setPriceFlashes({}),1100);return()=>clearTimeout(timer)}},[items]);
  const selected=items.find(x=>Number(x.id)===Number(selectedId))||items.find(x=>/twisted bow/i.test(x.name))||items.find(x=>x.buy>0&&x.sell>0)||items[0];
+ useEffect(()=>{setBrushWindow(null)},[selected?.id,range]);
  useEffect(()=>{if(selected&&Number(selectedId)!==Number(selected.id))setSelectedId(Number(selected.id))},[selected?.id]);
  useEffect(()=>{if(!selected)return;setFlipBuy(String(Math.max(0,Number(selected.buy)||0)));setFlipSell(String(Math.max(0,Number(selected.sell)||0)));setFlipLimit(String(Math.max(0,Number(selected.limit)||0)))} ,[selected?.id]);
  useEffect(()=>{try{localStorage.setItem("osrshub-terminal-selected",String(selected?.id||0));localStorage.setItem("osrshub-terminal-range-label",JSON.stringify(range));localStorage.setItem("osrshub-terminal-chart-mode",JSON.stringify(chartMode));localStorage.setItem("osrshub-terminal-show-volume",JSON.stringify(showVolume));localStorage.setItem("osrshub-terminal-show-grid",JSON.stringify(showGrid));localStorage.setItem("osrshub-terminal-chart-style",JSON.stringify(chartStyle));localStorage.setItem("osrshub-terminal-crosshair",JSON.stringify(crosshair))}catch{}},[selected?.id,range,chartMode,showVolume,showGrid,chartStyle,crosshair]);
