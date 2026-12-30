@@ -22,7 +22,7 @@ test("Watched remains the default while saved theme preferences are selectable a
   const watched = readFileSync(new URL("../src/watched-redesign.css", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const designSystem = readFileSync(new URL("../src/design-system.css", import.meta.url), "utf8");
-  assert.ok(app.includes('safeRead("osrsflipit-theme","watched")'));
+  assert.ok(app.includes('safeRead("osrsflipit-theme",safeRead("osrshub-theme","watched"))'));
   assert.ok(app.includes('["watched","dark","aurora","void","frost","opera","light"]'));
   assert.ok(app.includes('document.documentElement.dataset.theme=theme'));
   assert.ok(app.includes('saved==="graphite"?"dark":saved'));
@@ -34,6 +34,9 @@ test("Watched remains the default while saved theme preferences are selectable a
   assert.ok(app.includes('aria-pressed={theme==="dark"}'));
   assert.ok(app.includes('aria-pressed={theme==="aurora"}'));
   assert.ok(app.includes('aria-pressed={theme==="void"}'));
+  assert.ok(app.includes('aria-pressed={theme==="frost"}'));
+  assert.ok(app.includes('aria-pressed={theme==="opera"}'));
+  assert.ok(app.includes('aria-pressed={theme==="light"}'));
   assert.ok(!app.includes('document.documentElement.dataset.theme="watched"'));
   assert.ok(watched.includes("--wh-orange:#ff6a24"));
   assert.ok(watched.includes("--wh-bg:#090a0b"));
@@ -50,7 +53,7 @@ test("Watched remains the default while saved theme preferences are selectable a
   assert.ok(html.includes('osrshub-theme'));
   assert.ok(html.includes('saved==="graphite"'));
   assert.ok(html.includes('theme==="light"||theme==="frost"?"light":"dark"'));
-  for (const theme of ["watched", "dark", "aurora", "void"]) assert.ok(html.includes(theme));
+  for (const theme of ["watched", "dark", "aurora", "void", "frost", "opera", "light"]) assert.ok(html.includes(theme));
 });
 
 test("Watchlist price movement feedback is more visible and respects reduced motion", () => {
