@@ -519,7 +519,9 @@ html[data-theme] :where(.skeleton,.loadingSkeleton){background-size:220% 100%!im
  html[data-theme] .nav .globalSearch input{font-size:11px!important}
  html[data-theme] .nav .hubAppearanceTrigger{width:38px!important;min-width:38px!important;height:38px!important;padding:0!important}
  html[data-theme] .nav .hubAppearanceLabel,html[data-theme] .nav .hubAppearanceTrigger>svg:last-child{display:none!important}
- html[data-theme] .nav .desktopCalculatorDock,html[data-theme] .nav .topClock,html[data-theme] .nav>.bellbtn,html[data-theme] .nav>.loginButton,html[data-theme] .nav>.iconbtn:last-of-type{display:none!important}
+ html[data-theme] .nav .desktopCalculatorDock,html[data-theme] .nav .topClock,html[data-theme] .nav>.bellbtn,html[data-theme] .nav>.iconbtn:last-of-type{display:none!important}
+ html[data-theme] .nav>.loginButton{display:flex!important;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;justify-content:center!important;padding:0!important}
+ html[data-theme] .nav>.loginButton span,html[data-theme] .nav>.loginButton em{display:none!important}
  html[data-theme] .nav .hubAppearanceMenu{right:-4px!important;width:min(270px,calc(100vw - 20px))!important}
  html[data-theme] main{padding:22px 14px calc(112px + env(safe-area-inset-bottom))!important}
  html[data-theme] .desktopHubSidebar{display:none!important}
