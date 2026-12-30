@@ -48,7 +48,7 @@ test("CSV export includes only normalized observed samples and leaves missing pr
     { timestamp: 1000, buy: 100, sell: 110, volume: 2 },
     { timestamp: 3000, buy: -1, sell: null, volume: 0 }
   ], "Abyssal whip");
-  const lines = csv.split("\\n");
+  const lines = csv.split("\n");
   assert.equal(lines.length, 3);
   assert.match(lines[1], /Abyssal whip/);
   assert.match(lines[2], /,125,4$/);
