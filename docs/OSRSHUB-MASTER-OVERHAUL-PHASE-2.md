@@ -27,25 +27,25 @@ Turn the existing OSRS trading charts into a professional market-analysis experi
 ## Preservation
 No trading margin/ROI/tax calculations, market refresh cadence, API routes, account/OAuth flows, alerts, watchlists, scanner profiles, D1 schema or Combat Studio code were changed. Historical requests remain read-only.
 
-## Verification
+## Final verification
 
-- Final branch head at last successful CI run: `5504cb48c300f001668e84f5faa1d5b36c8c77e0`.
-- GitHub Actions run #288: **SUCCESS** — [view run](https://github.com/lewisxatk/osrsflipit/actions/runs/52746839136).
-- Regression suite: **175 passed, 0 failed**.
-- Production bundle: **Vite 6.4.6 built successfully**.
-- Isolated test Worker Wrangler dry-run: **passed**.
-- Test Worker deployment step: **skipped**, because `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not configured in repository Actions secrets.
-- Cloudflare branch preview: commit preview for the development branch was published by Cloudflare Git integration; branch preview URL: https://feat-combat-studio-engine-intelligence-osrsflipit.prices-app.workers.dev.
-- Browser inspection: live Trading Terminal desktop preview inspected at 1440×1000. Verified chart plot, timeframe controls, buy/sell toggles, volume/grid, line/area, crosshair, reset zoom, CSV, fullscreen control and Brush navigator are visible and laid out cleanly. The toolbar was refined after the first inspection to remove oversized white button styling and improve wrapping.
-- Mobile Trading Terminal preview inspected at 390×844 before the final toolbar refinement; responsive stacking, chart heading, timeframe controls and bottom navigation rendered. A second post-refinement mobile screenshot was rate-limited by Cloudflare Browser Rendering, so the final mobile annotation input/control spacing is not separately visually signed off.
-- Latest branch commit includes saved per-item chart annotations and tests. The latest Cloudflare preview build for commit `5504cb48` was still marked in progress at the last check; the previous preview version was visually inspected. Do not claim the final annotation UI is live until Cloudflare reports that build complete.
-- The dedicated `osrshubtest` Worker has not been updated by this workflow. A dry run is not a live deployment.
-- No production Worker deployment, `main` merge or D1 migration was performed.
+- Final reviewed application source commit: `e197ff67464c14526cc189d1981eb46ed9d6d96c`.
+- Latest responsive toolbar stylesheet/test/doc follow-up commit: `88a6e7ebc809d589a50f421cb03ff7fb1bb839da`.
+- Latest GitHub Actions run #301: **SUCCESS** — [view run](https://github.com/lewisxatk/osrsflipit/actions/runs/52747565816).
+- Regression suite: **177 passed, 0 failed**.
+- Production build: **Vite 6.4.6 built successfully**.
+- Wrangler dry-run using `wrangler.test.jsonc`: **passed**.
+- Cloudflare Git integration branch preview: latest preview version 450, URL https://694718d7-osrsflipit.prices-app.workers.dev; source alias `feat-combat-studio-engine-intelligence`.
+- Browser verification against the current preview:
+  - Desktop 1440×1000: Trading Terminal renders; timeframe controls, buy/sell visibility, volume/grid, line/area, crosshair, reset zoom, CSV export, fullscreen, annotation entry and Brush are visible.
+  - Mobile 390×844: Trading Terminal renders; chart controls wrap without being covered by the floating quick calculator after reserving toolbar space. Timeframe controls and mobile navigation remain available.
+  - The final preview loads the app without the earlier recoverable React startup error. That temporal-dead-zone issue was caught during live preview inspection, fixed by moving the brush-reset effect after selected-item initialization, and guarded by a regression test.
+- No production Worker deployment, production database migration or merge to `main` was performed.
+- The dedicated `osrshubtest` Worker deployment step remains skipped because repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not configured. The Wrangler dry run and branch preview do not constitute a deployment to `osrshubtest`.
 
-## Outstanding verification gates
+## Remaining scope / sign-off boundary
 
-1. Confirm Cloudflare Git integration finishes publishing the latest `5504cb48` commit preview, then inspect the annotation controls in the live browser.
-2. Capture a final mobile viewport after the toolbar refinement and annotation controls.
-3. Deploy to the dedicated `osrshubtest` Worker only after the required test-only Cloudflare Actions secrets are configured.
-
-The implementation and automated CI checks are green. Phase 2 remains **PARTIALLY COMPLETE** until these live preview/test-environment gates are closed.
+- The current Recharts implementation was retained because it is integrated and the live preview handles the existing historical series. A controlled performance benchmark against Lightweight Charts on the same larger dataset has not been completed.
+- Point annotations are implemented and persistent per item. Full freehand trendline/shape drawing tools are not implemented.
+- The dedicated `osrshubtest` Worker has not been updated from this branch.
+- Phase 2 is therefore **PARTIALLY COMPLETE**: the implemented chart improvements, automated tests, production build and current branch-preview desktop/mobile inspection pass, but the above benchmark, richer drawing tools and dedicated test-Worker deployment remain outstanding. Production remains untouched.
