@@ -14,3 +14,10 @@ test("Trading Terminal declares all chart control state before effects and rende
   ]) assert.ok(terminal.includes(declaration), `Missing ${declaration}`);
   for (const identifier of ["showVolume", "showGrid", "chartStyle", "crosshair"]) assert.ok(terminal.includes(identifier));
 });
+
+test("Trading Terminal history uses normalized observations and preserves missing-price gaps", () => {
+  assert.ok(source.includes('normalizeMarketHistory(r.data.slice(-(counts[range]||168))'));
+  assert.ok(source.includes('normalizeMarketHistory((r?.data||[]).slice(-168)'));
+  assert.ok(source.includes('normalizeMarketHistory(history).map'));
+  assert.ok(source.includes('connectNulls={false}'));
+});
