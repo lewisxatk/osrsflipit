@@ -5,6 +5,7 @@ const source = readFileSync(new URL("../src/main.jsx", import.meta.url), "utf8")
 const start = source.indexOf("function TradingTerminal(");
 const end = source.indexOf("\nfunction ", start + 10);
 const terminal = source.slice(start, end);
+const layout = readFileSync(new URL("../src/layout-refresh.css", import.meta.url), "utf8");
 test("multi-graph comparisons do not turn missing metric observations into zero", () => {
   const start = source.indexOf("function MultiGraphComparison(");
   const end = source.indexOf("\nfunction ", start + 10);
@@ -59,6 +60,12 @@ test("chart brush resets when selected item or timeframe changes and controls ar
   assert.ok(terminal.includes('aria-label="Reset chart zoom"'));
   assert.ok(terminal.includes('aria-label="Export observed chart data as CSV"'));
   assert.ok(terminal.includes('aria-label="Expand chart fullscreen"'));
+});
+
+test("mobile chart toolbar wraps annotation controls without clipping the last action", () => {
+  assert.match(layout, /\.td-chart-tools\{[^}]*flex-wrap:wrap!important/);
+  assert.match(layout, /\.td-chart-tools\{[^}]*padding-right:64px!important[^}]*flex-wrap:wrap!important/);
+  assert.match(layout, /\.td-chart-tools \.td-chart-note-input\{flex:1 1 125px!important/);
 });
 
 test("Trading Terminal supports persistent per-item chart annotations and removal", () => {
