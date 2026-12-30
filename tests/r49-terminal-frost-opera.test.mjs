@@ -28,7 +28,10 @@ test("Watched remains the default while saved theme preferences are selectable a
   assert.ok(app.includes('import "./design-system.css"'));
   assert.ok(designSystem.includes('@import "./watched-redesign.css";'));
   assert.ok(app.includes('aria-label="Choose appearance"'));
-  assert.ok(app.includes('aria-pressed={theme===key}'));
+  assert.ok(app.includes('aria-pressed={theme==="watched"}'));
+  assert.ok(app.includes('aria-pressed={theme==="dark"}'));
+  assert.ok(app.includes('aria-pressed={theme==="aurora"}'));
+  assert.ok(app.includes('aria-pressed={theme==="void"}'));
   assert.ok(!app.includes('document.documentElement.dataset.theme="watched"'));
   assert.ok(watched.includes("--wh-orange:#ff6a24"));
   assert.ok(watched.includes("--wh-bg:#090a0b"));
