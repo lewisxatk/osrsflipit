@@ -27,6 +27,7 @@ test("Watched remains the default while saved theme preferences are selectable a
   assert.ok(app.includes('document.documentElement.dataset.theme=theme'));
   assert.ok(app.includes('saved==="graphite"?"dark":saved'));
   assert.ok(app.includes('theme==="light"||theme==="frost"?"light":"dark"'));
+  assert.ok(styles.includes('html[data-theme="dark"]{'));
   assert.ok(app.includes('import "./design-system.css"'));
   assert.ok(designSystem.includes('@import "./watched-redesign.css";'));
   assert.ok(app.includes('aria-label="Choose appearance"'));
