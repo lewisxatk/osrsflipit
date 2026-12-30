@@ -55,7 +55,7 @@ test("Ivory & Ink is the default while legacy themes remain selectable and persi
   assert.ok(html.includes('dataset.theme=theme'));
   assert.ok(html.includes('osrshub-theme'));
   assert.ok(html.includes('saved==="graphite"'));
-  assert.ok(html.includes('theme==="light"||theme==="frost"?"light":"dark"'));
+  assert.ok(html.includes('theme==="light"||theme==="frost"||theme==="ivory"?"light":"dark"'));
   for (const theme of ["ivory", "ink", "watched", "dark", "aurora", "void", "frost", "opera", "light"]) assert.ok(html.includes(theme));
 });
 
