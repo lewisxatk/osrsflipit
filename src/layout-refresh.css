@@ -621,8 +621,8 @@ html[data-theme] .terminalDesk .td-chart-toolbar{
   gap:9px 12px!important;
 }
 html[data-theme] .terminalDesk .td-chart-tools{
-  flex:1 1 100%!important;justify-content:flex-start!important;align-items:center!important;
-  gap:6px!important;min-width:0!important;
+  flex:1 1 100%!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;
+  gap:6px!important;min-width:0!important;max-width:100%!important;
 }
 html[data-theme] .terminalDesk .td-chart-tools>button{
   min-height:32px!important;height:32px!important;padding:0 10px!important;
@@ -679,5 +679,6 @@ html[data-theme] .terminalDesk .td-chart-notes button{
 
 @media(max-width:520px){
   /* Keep the floating quick calculator from covering the final chart toolbar action. */
-  html[data-theme] .terminalDesk .td-chart-tools{padding-right:64px!important;box-sizing:border-box!important}
+  html[data-theme] .terminalDesk .td-chart-tools{padding-right:64px!important;box-sizing:border-box!important;flex-wrap:wrap!important;max-width:100%!important}
+  html[data-theme] .terminalDesk .td-chart-tools .td-chart-note-input{flex:1 1 125px!important;min-width:0!important;width:125px!important}
 }
