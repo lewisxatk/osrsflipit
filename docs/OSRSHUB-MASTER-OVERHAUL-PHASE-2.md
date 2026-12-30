@@ -1,0 +1,28 @@
+# OSRS Hub Master Overhaul — Phase 2: Graph Overhaul
+
+**Branch:** feat/combat-studio-engine-intelligence  
+**Rollback branch:** backup/pre-phase-2-graph-overhaul-2026-12-30  
+**Baseline commit:** 90b2ceea029316296773ab419af2957d3793bfef
+
+## Scope
+Turn the existing OSRS trading charts into a professional market-analysis experience without replacing chart technology unless measured evidence justifies it. Preserve the existing Recharts implementation and user preferences while improving data integrity and interaction quality.
+
+## Implemented in this pass
+- Added a small chart-data engine that normalizes timestamped market observations, validates positive price values, normalizes volume, sorts samples chronologically and deterministically resolves duplicate timestamps.
+- Retains missing buy/sell values as null instead of dropping one side of a timestamp. The chart now explicitly does not connect across missing observations, avoiding visually fabricated continuity.
+- Added unit tests for ordering, duplicate handling, invalid data, missing series values and safe empty inputs.
+- Existing Trading Terminal timeframes, buy/sell toggles, volume bars, line/area modes, crosshair, colour preferences, comparison selection, historical replay and Item Analytics multi-graph views remain intact.
+- Kept Recharts because it is already integrated and the current evidence does not justify a high-risk library replacement. A performance/feature comparison against Lightweight Charts remains a separate measured decision; do not replace the engine on assumption alone.
+
+## Files
+- src/chart-engine.js — new pure chart-history normalization helpers.
+- src/main.jsx — normalizes Trading Terminal historical data and retry results; explicitly preserves chart gaps with connectNulls=false; derives margin series from normalized observations.
+- tests/chart-engine.test.mjs — new chart data integrity tests.
+- tests/terminal-runtime-regression.test.mjs — retained existing terminal control regression checks.
+- docs/OSRSHUB-MASTER-OVERHAUL-PHASE-2.md — phase implementation and verification record.
+
+## Preservation
+No trading margin/ROI/tax calculations, market refresh cadence, API routes, account/OAuth flows, alerts, watchlists, scanner profiles, D1 schema or Combat Studio code were changed. Historical requests remain read-only.
+
+## Verification
+Record the final GitHub Actions workflow, exact commit, test totals and browser evidence after implementation. No test Worker or production deployment should be claimed from a dry run. Production deployment and merge to main are out of scope.
