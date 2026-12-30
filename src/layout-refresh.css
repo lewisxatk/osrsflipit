@@ -534,3 +534,9 @@ html[data-theme] :where(.skeleton,.loadingSkeleton){background-size:220% 100%!im
 }
 @media(prefers-reduced-motion:reduce){.hubAppearanceMenu{animation:none!important}html[data-theme] .hubAppearanceTrigger,html[data-theme] .hubAppearanceOption,html[data-theme] .navlinks>button,html[data-theme] .mobileNav>button{transition:none!important}}
 @media(forced-colors:active){.hubAppearanceTrigger,.hubAppearanceMenu,.hubAppearanceOption{border:1px solid ButtonText!important}html[data-theme] .navlinks>button[aria-current="page"],html[data-theme] .mobileNav>button[aria-current="page"]{outline:2px solid Highlight!important}}
+
+/* Keep the account / Discord entry point available in the compact Watched header. */
+@media(max-width:700px){
+  html[data-theme="watched"] .nav>.loginButton{display:flex!important;align-items:center!important;justify-content:center!important;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;border-radius:50%!important;}
+  html[data-theme="watched"] .nav>.loginButton span,html[data-theme="watched"] .nav>.loginButton em{display:none!important}
+}
