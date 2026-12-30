@@ -655,3 +655,24 @@ html[data-theme] .terminalDesk .td-chart-wrap:fullscreen .recharts-responsive-co
   html[data-theme] .terminalDesk .td-chart-tools>button{min-height:31px!important;height:31px!important;padding:0 8px!important;font-size:9px!important}
   html[data-theme] .terminalDesk .td-chart-tools .td-line-color{display:none!important}
 }
+
+/* Compact saved chart annotations and note entry. */
+html[data-theme] .terminalDesk .td-chart-note-input{
+  min-width:112px;width:150px;max-width:100%;height:32px;box-sizing:border-box;
+  padding:0 9px;border:1px solid var(--wh-line);border-radius:5px;
+  background:var(--wh-panel2);color:var(--wh-white);font-size:10px;
+}
+html[data-theme] .terminalDesk .td-chart-note-input::placeholder{color:var(--wh-muted)}
+html[data-theme] .terminalDesk .td-chart-notes{
+  display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 10px;
+}
+html[data-theme] .terminalDesk .td-chart-notes>div{
+  display:inline-flex;align-items:center;gap:7px;max-width:100%;
+  padding:5px 8px;border:1px solid var(--wh-line);border-radius:5px;
+  background:var(--wh-panel2);font-size:10px;color:var(--wh-white);
+}
+html[data-theme] .terminalDesk .td-chart-notes small{color:var(--wh-muted);font-size:9px}
+html[data-theme] .terminalDesk .td-chart-notes button{
+  border:0;background:transparent;color:var(--wh-muted);font-size:15px;cursor:pointer;
+}
+@media(max-width:520px){html[data-theme] .terminalDesk .td-chart-note-input{flex:1 1 125px;width:125px}}
