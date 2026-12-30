@@ -205,3 +205,13 @@ The audited GitHub development commit `532307f6c6b37df645f10356233e64da1c34942c`
 - Exact deployment-to-commit match: resolved as **not matching / not proven**; the active deployment is stale and predates the audited commits.
 
 **Phase 0 remains PARTIALLY COMPLETE** until desktop and tablet visual baselines are captured and the intended test commit is deployed and verified. This is an evidence-based hold, not a code implementation failure.
+
+
+### Final follow-up (2026-12-30, latest check)
+
+- Workflow run #171, ID `52641971239`, for commit `5ef55f8e52130b34e46baa47385c7beab13a4db8`, completed with conclusion **success**. The audit documentation update therefore passes the repository's regression-test, build and packaging workflow.
+- The deployment configuration was re-checked. The repository's `npm run deploy` script invokes Wrangler with the root `wrangler.jsonc`, which names the production Worker `osrsflipit` and production D1 database `osrshub-accounts`. It is not safe to use for a test deployment.
+- No dedicated test deploy script or test-specific Wrangler configuration is present in the inspected branch. The connected execution environment does not have a checked-out repository/build directory, so a verified build bundle cannot be uploaded to `osrshubtest` from this session without first establishing a safe source/build handoff. No production command was run and no Worker or database was modified.
+- A further attempt to capture a tablet screenshot received Cloudflare Browser Rendering HTTP 429. Desktop/tablet visual evidence therefore remains outstanding.
+
+**Current disposition:** CI is green, but Phase 0 is not signed off. Remaining closure work is (1) add a separate test-only deployment path with explicit `osrshubtest` and test D1 bindings, then deploy the audited development commit and verify its `workers/commit_sha`; and (2) capture desktop/tablet screenshots after the Browser Rendering rate limit clears. Production remains untouched.
