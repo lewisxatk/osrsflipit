@@ -46,4 +46,5 @@ test("appearance selector has accessible options and shared responsive styling",
   }
   assert.match(tokens, /prefers-reduced-motion/);
   assert.match(tokens, /forced-colors/);
+  assert.match(tokens, /nav>\\.loginButton\\{display:flex!important;width:38px/);
 });
