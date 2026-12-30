@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const main = read("../src/main.jsx");
+const boot = read("../index.html");
+const system = read("../src/design-system.css");
+const tokens = read("../src/layout-refresh.css");
+
+test("the app uses one ordered global design-system entry point", () => {
+  assert.match(main, /import "\.\/design-system\.css"/);
+  for (const legacy of ["styles.css", "upgrade.css", "osrshub2.css", "watched-redesign.css", "layout-refresh.css"]) {
+    assert.ok(system.includes(`@import "./${legacy}";`), `missing ${legacy} in global cascade`);
+    assert.ok(!main.includes(`import "./${legacy}";`), `legacy layer ${legacy} is still imported directly`);
+  }
+});
+
+test("appearance preference is persisted, validated and applied before the app paints", () => {
+  for (const theme of ["watched", "dark", "aurora", "void"]) {
+    assert.ok(main.includes(`"${theme}"`));
+    assert.ok(boot.includes(`"${theme}"`));
+  }
+  assert.match(main, /useState\(\(\)=>\{const saved=safeRead\("osrsflipit-theme"/);
+  assert.match(main, /document\.documentElement\.dataset\.theme=theme/);
+  assert.match(main, /localStorage\.setItem\("osrsflipit-theme",JSON\.stringify\(theme\)\)/);
+  assert.doesNotMatch(main, /dataset\.theme="watched"/);
+});
+
+test("primary, desktop and mobile navigation expose active state and menu controls", () => {
+  assert.match(main, /aria-label="Primary navigation"/);
+  assert.match(main, /aria-label="OSRS Hub workspace navigation"/);
+  assert.match(main, /aria-label="Mobile primary navigation"/);
+  assert.match(main, /aria-expanded=\{extrasOpen\}/);
+  assert.match(main, /aria-expanded=\{mobileMoreOpen\}/);
+  assert.match(main, /aria-current=\{tab===/);
+  assert.match(main, /setMobileMoreOpen\(false\)/);
+  assert.match(main, /if\(e\.key==="Escape"\)/);
+});
+
+test("appearance selector has accessible options and shared responsive styling", () => {
+  assert.match(main, /aria-label="Choose appearance"/);
+  assert.match(main, /aria-pressed=\{theme===key\}/);
+  for (const selector of [".hubAppearanceMenu", ".hubAppearanceOption", ".desktopHubSidebar", ".mobileNav", ".mobileMore"]) {
+    assert.ok(tokens.includes(selector), `missing responsive design selector ${selector}`);
+  }
+  assert.match(tokens, /prefers-reduced-motion/);
+  assert.match(tokens, /forced-colors/);
+});
