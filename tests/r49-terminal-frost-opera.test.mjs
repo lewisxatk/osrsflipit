@@ -31,3 +31,4 @@ test("Ivory and Ink are the only selectable persistent appearance themes", () =>
   assert.ok(html.includes('theme==="ivory"?"light":"dark"'));
 });
 
+\ntest("Trading Terminal maps Ivory and Ink to matching terminal palettes", () => {\n  assert.ok(app.includes('ivory:"light",ink:"graphite"'));\n});\n
