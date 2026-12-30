@@ -213,3 +213,149 @@ html[data-theme="watched"] .ticker{height:32px!important}
   animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important
  }
 }
+
+/* --------------------------------------------------------------------------
+   OSRS HUB DESIGN FOUNDATION — Phase 1
+   Semantic tokens and shared interaction primitives. Existing theme selectors
+   remain authoritative; these aliases make their intent consistent.
+   -------------------------------------------------------------------------- */
+:root{
+  --hub-color-canvas:var(--wh-bg,#0b1110);
+  --hub-color-surface:var(--wh-panel,#151c19);
+  --hub-color-surface-raised:var(--wh-panel2,#1c2520);
+  --hub-color-text:var(--wh-white,#f4f6f2);
+  --hub-color-text-muted:var(--wh-muted,#aab5ac);
+  --hub-color-text-subtle:var(--wh-dim,#7f8b82);
+  --hub-color-border:var(--wh-line,#344239);
+  --hub-color-border-subtle:var(--wh-line-soft,#263129);
+  --hub-color-accent:var(--wh-orange,#ff7a3d);
+  --hub-color-positive:var(--wh-green,#8ed0a0);
+  --hub-color-negative:var(--wh-red,#ff9180);
+  --hub-space-0:0;--hub-space-1:4px;--hub-space-2:8px;--hub-space-3:12px;
+  --hub-space-4:16px;--hub-space-5:20px;--hub-space-6:24px;
+  --hub-space-7:32px;--hub-space-8:40px;--hub-space-9:48px;--hub-space-10:64px;
+  --hub-radius-xs:6px;--hub-radius-sm:10px;--hub-radius-md:14px;
+  --hub-radius-lg:18px;--hub-radius-xl:24px;--hub-radius-full:999px;
+  --hub-shadow-menu:0 18px 52px rgba(0,0,0,.34);
+  --hub-shadow-dialog:0 28px 90px rgba(0,0,0,.48);
+  --hub-focus-ring:0 0 0 3px color-mix(in srgb,var(--hub-color-accent) 24%,transparent);
+  --hub-motion-fast:120ms;--hub-motion-normal:180ms;--hub-motion-slow:260ms;
+  --hub-ease:cubic-bezier(.2,.7,.2,1);
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --hub-color-canvas:#f4f6f3;--hub-color-surface:#fff;--hub-color-surface-raised:#f8faf7;
+  --hub-color-text:#17211a;--hub-color-text-muted:#526157;--hub-color-text-subtle:#718076;
+  --hub-color-border:#d9e1da;--hub-color-border-subtle:#e8ede9;
+}
+html[data-theme="graphite"]{
+  --hub-color-canvas:#111416;--hub-color-surface:#191e21;--hub-color-surface-raised:#22292d;
+  --hub-color-text:#f0f3f4;--hub-color-text-muted:#aab4b9;--hub-color-text-subtle:#7e8b91;
+  --hub-color-border:#354047;--hub-color-border-subtle:#293238;
+}
+html[data-theme="aurora"]{
+  --hub-color-canvas:#0d1515;--hub-color-surface:#14201e;--hub-color-surface-raised:#1b2b27;
+  --hub-color-text:#f0f7f1;--hub-color-text-muted:#a9c0b0;--hub-color-text-subtle:#7d9a86;
+  --hub-color-border:#30483a;--hub-color-border-subtle:#25382d;
+}
+html[data-theme="watched"]{
+  --hub-color-canvas:#090a0b;--hub-color-surface:#141819;--hub-color-surface-raised:#1a1f20;
+  --hub-color-text:#f4f1ea;--hub-color-text-muted:#a6aaa6;--hub-color-text-subtle:#747b76;
+  --hub-color-border:#353c38;--hub-color-border-subtle:#252b28;
+}
+:where(button,input,select,textarea,[role="button"],a){
+  -webkit-tap-highlight-color:transparent;
+}
+:where(button,input,select,textarea,[role="button"],a):focus-visible{
+  outline:2px solid var(--hub-color-accent)!important;outline-offset:3px!important;
+  box-shadow:var(--hub-focus-ring)!important;
+}
+:where(button,a){touch-action:manipulation}
+:where(button:not(:disabled),[role="button"]:not([aria-disabled="true"])){
+  cursor:pointer;
+}
+:where(button:disabled,[aria-disabled="true"]){
+  cursor:not-allowed!important;
+}
+:where(input,select,textarea){
+  accent-color:var(--hub-color-accent);
+}
+:where(input[type="checkbox"],input[type="radio"]){
+  width:16px;height:16px;min-height:16px;accent-color:var(--hub-color-accent);
+}
+:where(.primary,.secondary,.filterButton,.loadMore,.loginButton,.combatButton,.workbenchButton){
+  min-height:40px;transition:background-color var(--hub-motion-normal) var(--hub-ease),
+  border-color var(--hub-motion-normal) var(--hub-ease),color var(--hub-motion-normal) var(--hub-ease),
+  transform var(--hub-motion-fast) var(--hub-ease);
+}
+:where(.primary,.loginButton):active,:where(.secondary,.filterButton,.loadMore):active{
+  transform:translateY(1px);
+}
+:where(.modal,.globalResults,.extrasMenu,.profileMenu,.dropdownPanel,.themePickerMenu,.commandPalette,.mobileMore){
+  box-shadow:var(--hub-shadow-menu);
+}
+:where(.modal,[role="dialog"]){
+  border-color:var(--hub-color-border);
+  color:var(--hub-color-text);
+}
+:where(.modal) :where(h1,h2,h3,[class*="title"]){
+  color:var(--hub-color-text);
+}
+:where(.modal) :where(p,small,.muted,.description){
+  color:var(--hub-color-text-muted);
+}
+:where(.tablewrap,.screenerTableShell){
+  max-width:100%;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:var(--hub-color-border) transparent;
+}
+:where(table) th{white-space:nowrap}
+:where(table) td{overflow-wrap:anywhere}
+:where(.empty,.emptybox,.filterEmpty,[data-state="empty"]){
+  color:var(--hub-color-text-muted);
+}
+:where([aria-busy="true"],.isLoading,.loadingState){
+  cursor:progress;
+}
+:where(.skeleton,.loadingSkeleton){
+  border-radius:var(--hub-radius-sm);
+  background:linear-gradient(100deg,var(--hub-color-surface) 20%,var(--hub-color-surface-raised) 38%,var(--hub-color-surface) 56%);
+  background-size:220% 100%;animation:hub-skeleton 1.35s ease-in-out infinite;
+}
+@keyframes hub-skeleton{to{background-position-x:-220%}}
+:where(.toast,.notification,.notice){
+  border:1px solid var(--hub-color-border);border-radius:var(--hub-radius-md);
+  background:var(--hub-color-surface-raised);color:var(--hub-color-text);
+  box-shadow:var(--hub-shadow-menu);
+}
+:where(.toast.success,.notification.success,[data-status="success"]){border-inline-start:3px solid var(--hub-color-positive)}
+:where(.toast.error,.notification.error,[data-status="error"]){border-inline-start:3px solid var(--hub-color-negative)}
+:where(.toast.warning,.notification.warning,[data-status="warning"]){border-inline-start:3px solid var(--hub-color-accent)}
+:where(.statusTag,.pill,.badge){max-width:100%;line-height:1.35}
+:where(.nav,.desktopHubSidebar,.mobileNav){isolation:isolate}
+:where(.navlinks>button,.extrasDock>button,.desktopHubSidebar button,.mobileNav>button){
+  transition:color var(--hub-motion-normal) var(--hub-ease),
+  background-color var(--hub-motion-normal) var(--hub-ease),
+  border-color var(--hub-motion-normal) var(--hub-ease);
+}
+@media(hover:hover) and (pointer:fine){
+  :where(.navlinks>button,.extrasDock>button,.desktopHubSidebar button,.mobileNav>button):hover{transform:translateY(-1px)}
+}
+@media(max-width:1180px) and (min-width:701px){
+  html[data-theme="watched"] .nav{gap:clamp(6px,1vw,12px)!important}
+  html[data-theme="watched"] .navlinks>button,html[data-theme="watched"] .extrasDock>button{
+    padding-inline:clamp(7px,1vw,12px)!important
+  }
+}
+@media(max-width:700px){
+  :root{--hub-content-gutter:16px;--hub-card-padding:14px}
+  :where(button,.primary,.secondary,.filterButton,.loadMore){scroll-margin-bottom:100px}
+  :where(input,select,textarea){font-size:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;
+    animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(forced-colors:active){
+  :where(button,input,select,textarea,[role="button"]):focus-visible{outline:2px solid Highlight!important}
+  :where(.primary,.secondary,.filterButton,.loadMore){border:1px solid ButtonText!important}
+}
