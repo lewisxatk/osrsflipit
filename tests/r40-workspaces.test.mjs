@@ -7,7 +7,8 @@ test('Combat Studio has a dedicated route while legacy loadout URLs remain suppo
   assert.ok(source.includes('combat:"/combat-studio"'));
   assert.ok(source.includes('PATH_TABS["/combat-studio"]="combat"'));
   assert.ok(source.includes('PATH_TABS["/loadout"]="combat"'));
-  assert.ok(source.includes('navigateTab("combat")}>Combat Studio</button>'));
+  assert.ok(source.includes('["combat","Combat Studio"'));
+  assert.ok(source.includes('navigateTab(key)'));
   assert.ok(source.includes('const CombatStudioPage = React.lazy(() => import("./CombatStudioPage.jsx"))') || source.includes('import CombatStudioPage from "./CombatStudioPage.jsx"'));
   assert.ok(source.includes('(tab==="loadout"||tab==="combat")&&<React.Suspense') || source.includes('(tab==="loadout"||tab==="combat")&&<CombatStudioPage'));
   assert.ok(source.includes('quests:"/quest-pathway"'));
@@ -22,7 +23,6 @@ test('R40 Quest Pathway persists its goal and checklist locally without API writ
 test('R40 navigation consolidates Quest Pathway and Loadout Studio into Account Studio tabs', () => {
   assert.match(source, /Quest Progression/);
   assert.match(source, /\["gear","calculators","account","quests"\]/);
-  assert.match(source, /Quest Progression/);
   assert.match(source, /Loadout Studio/);
   assert.match(source, /Account Studio sections/);
 });
@@ -31,7 +31,6 @@ test('R40 styles include reduced-motion support and responsive Quest Pathway lay
   assert.match(styles, /@media\(max-width:600px\)/);
   assert.match(styles, /questPathwayPage/);
 });
-
 test('standalone Loadout workspace includes username lookup, manual overrides, three combat styles and saved exclusions', () => {
   assert.match(source, /lookupLoadoutAccount/);
   assert.match(source, /YOUR STATS · MANUAL OVERRIDE/);
