@@ -52,6 +52,9 @@ test("appearance selector has accessible options and shared responsive styling",
   }
   assert.match(tokens, /prefers-reduced-motion/);
   assert.match(tokens, /forced-colors/);
+  assert.match(tokens, /@media\(min-width:1367px\)\{\s*html\[data-theme\] \.mobileNav\{display:none!important\}/);
+  assert.match(tokens, /@media\(max-width:1100px\) and \(min-width:701px\)\{\s*html\[data-theme\] \.nav \.navlinks\{display:none!important\}/);
+  assert.match(tokens, /@media\(max-width:700px\)\{\s*html\[data-theme\] \.nav \.navlinks\{display:none!important\}/);
   assert.ok(tokens.includes('html[data-theme="watched"] .nav>.loginButton{display:flex!important;'));
   for (const theme of ["dark", "aurora", "void", "frost", "opera", "light"]) {
     assert.ok(tokens.includes(`html[data-theme="${theme}"]{`), `missing ${theme} palette bridge`);
