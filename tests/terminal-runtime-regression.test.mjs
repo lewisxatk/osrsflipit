@@ -20,6 +20,16 @@ test("Trading Terminal history uses normalized observations and preserves missin
   assert.ok(source.includes('normalizeMarketHistory((r?.data||[]).slice(-168)'));
   assert.ok(source.includes('normalizeMarketHistory(history).map'));
   assert.ok(source.includes('connectNulls={false}'));
+  assert.doesNotMatch(terminal, /const chartValue=/, "tooltips must not interpolate missing observations");
+  assert.match(terminal, /Buy price\{buyAt\?"":""\}/) ;
+});
+
+test("chart tooltip reports missing buy/sell observations honestly and lines do not bridge gaps", () => {
+  assert.ok(terminal.includes('const observed=(key)=>'));
+  assert.ok(terminal.includes('buyAt>0?money(buyAt):"—"'));
+  assert.ok(terminal.includes('sellAt>0?money(sellAt):"—"'));
+  assert.ok(terminal.includes('connectNulls={false}'));
+  assert.doesNotMatch(terminal, /estimated|left\.v\+\(right\.v-left\.v\)/);
 });
 
 test("Trading Terminal exposes range reset, brush zoom, fullscreen and observed CSV export", () => {
