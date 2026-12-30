@@ -27,3 +27,20 @@ export function observedPriceAt(point, key) {
   const value = point[key];
   return Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
 }
+
+/** CSV export contains only source observations; empty values stay empty. */
+export function marketHistoryCsv(rows, itemName = "OSRS item") {
+  const quote = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+  const header = ["item", "timestamp_iso", "buy_gp", "sell_gp", "volume"];
+  const lines = [header.join(",")];
+  for (const row of normalizeMarketHistory(rows)) {
+    lines.push([
+      quote(itemName),
+      quote(new Date(row.timestamp).toISOString()),
+      row.buy == null ? "" : row.buy,
+      row.sell == null ? "" : row.sell,
+      row.volume
+    ].join(","));
+  }
+  return lines.join("\n");
+}
