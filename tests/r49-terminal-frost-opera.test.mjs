@@ -32,3 +32,4 @@ test("Ivory and Ink are the only selectable persistent appearance themes", () =>
 });
 
 \ntest("Trading Terminal maps Ivory and Ink to matching terminal palettes", () => {\n  assert.ok(app.includes('ivory:"light",ink:"graphite"'));\n});\n
+test("Trading Terminal chart colours follow Ivory/Ink palettes and saved custom colours", () => {\n  assert.ok(app.includes('theme==="light"?{buy:"#28694e",sell:"#7f4549",grid:"#ded8ce"}:{buy:"#78b393",sell:"#c18486",grid:"#403a33"}'));\n  assert.ok(app.includes("chartBuyColor||defaultChartColors.buy"));\n  assert.ok(app.includes("chartSellColor||defaultChartColors.sell"));\n});\n
