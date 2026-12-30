@@ -614,3 +614,44 @@ html[data-theme="light"] body,html[data-theme="light"] #root,html[data-theme="li
 @media(min-width:701px) and (max-width:1366px) and (pointer:coarse){
   html[data-theme] .mobileNav{display:flex!important}
 }
+
+/* Trading chart controls: compact editorial toolbar with theme-aware surfaces. */
+html[data-theme] .terminalDesk .td-chart-toolbar{
+  align-items:flex-start!important;justify-content:flex-start!important;flex-wrap:wrap!important;
+  gap:9px 12px!important;
+}
+html[data-theme] .terminalDesk .td-chart-tools{
+  flex:1 1 100%!important;justify-content:flex-start!important;align-items:center!important;
+  gap:6px!important;min-width:0!important;
+}
+html[data-theme] .terminalDesk .td-chart-tools>button{
+  min-height:32px!important;height:32px!important;padding:0 10px!important;
+  border:1px solid var(--wh-line)!important;border-radius:5px!important;
+  background:var(--wh-panel2)!important;color:var(--wh-white)!important;
+  font-size:10px!important;font-weight:650!important;letter-spacing:.015em!important;
+  white-space:nowrap!important;box-shadow:none!important;
+}
+html[data-theme] .terminalDesk .td-chart-tools>button.selected{
+  border-color:var(--wh-orange)!important;background:var(--wh-orange)!important;
+  color:var(--wh-bg)!important;
+}
+html[data-theme] .terminalDesk .td-chart-tools>button:hover{
+  border-color:var(--wh-orange)!important;background:var(--wh-bg2)!important;
+  color:var(--wh-white)!important;
+}
+html[data-theme] .terminalDesk .td-chart-tools>button:focus-visible,
+html[data-theme] .terminalDesk .td-range-tabs button:focus-visible{
+  outline:2px solid var(--wh-orange)!important;outline-offset:2px!important;
+}
+html[data-theme] .terminalDesk .td-chart-wrap:fullscreen{
+  box-sizing:border-box!important;width:100vw!important;height:100vh!important;
+  min-height:100vh!important;padding:32px!important;background:var(--wh-bg)!important;
+}
+html[data-theme] .terminalDesk .td-chart-wrap:fullscreen .recharts-responsive-container{
+  height:calc(100vh - 64px)!important;
+}
+@media(max-width:520px){
+  html[data-theme] .terminalDesk .td-chart-tools{gap:5px!important}
+  html[data-theme] .terminalDesk .td-chart-tools>button{min-height:31px!important;height:31px!important;padding:0 8px!important;font-size:9px!important}
+  html[data-theme] .terminalDesk .td-chart-tools .td-line-color{display:none!important}
+}
