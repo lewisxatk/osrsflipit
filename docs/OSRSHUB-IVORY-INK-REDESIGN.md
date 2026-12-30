@@ -66,3 +66,8 @@ Phase 3 must not be marked complete until the latest CI run and visual inspectio
 The deployment step is intentionally restricted to push events:
 `github.event_name == 'push'`.
 Pull-request validation runs perform tests, build and Wrangler dry-run only. A successful PR run with a skipped deployment does not prove that Cloudflare secrets are missing. The next push to this branch is the correct way to exercise the isolated test deployment step.
+
+
+## Deployment credential re-check — 2026-12-30
+
+A new push is required to re-evaluate the repository Actions deployment secrets. The previous successful push workflow (#341) completed before the latest credential setup and its deploy step was skipped. Do not treat that run as a live deployment. Verify a subsequent push run's deploy step and the resulting Cloudflare Worker version before sign-off.
