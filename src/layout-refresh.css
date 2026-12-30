@@ -348,6 +348,7 @@ html[data-theme="watched"]{
 }
 @media(max-width:700px){
   :root{--hub-content-gutter:16px;--hub-card-padding:14px}
+  html[data-theme] .mobileNav{display:flex!important}
   :where(button,.primary,.secondary,.filterButton,.loadMore){scroll-margin-bottom:100px}
   :where(input,select,textarea){font-size:16px!important}
 }
@@ -466,6 +467,8 @@ html[data-theme] .desktopHubSidebar .hubSidebarLabel{margin:18px 10px 8px!import
 html[data-theme] .desktopHubSidebar .hubSidebarFooter{margin-top:auto!important;padding:15px 9px 3px!important;border-top:1px solid var(--hub-color-border-subtle)!important}
 html[data-theme] .desktopHubSidebar .hubSidebarStatus{font-size:10px!important;color:var(--hub-color-text-muted)!important}
 html[data-theme] .desktopHubSidebar .hubSidebarFooter small{font-size:8px!important;color:var(--hub-color-text-subtle)!important;letter-spacing:.08em!important}
+/* Mobile bottom navigation must never duplicate the desktop header. */
+html[data-theme] .mobileNav{display:none!important}
 html[data-theme] .mobileNav{
  border:1px solid var(--hub-color-border)!important;border-radius:20px!important;background:color-mix(in srgb,var(--hub-color-surface) 94%,transparent)!important;
  box-shadow:0 14px 42px rgba(0,0,0,.34)!important;backdrop-filter:blur(22px) saturate(140%)!important
