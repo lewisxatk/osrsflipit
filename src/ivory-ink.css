@@ -72,3 +72,85 @@ html[data-theme="ivory"] .hubAppearanceMenu{background:#faf8f2!important;color:#
 html[data-theme="ivory"] .hubAppearanceOption{color:#26231f!important}
 html[data-theme="ivory"] .hubAppearanceOption.active{background:#eee9df!important}
 @media(prefers-reduced-motion:reduce){html[data-theme="ivory"] *,html[data-theme="ivory"] *:before,html[data-theme="ivory"] *:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+/* Desktop rail: compact by default, expands on hover/focus, and can be pinned. */
+@media(min-width:1101px){
+ html[data-theme="ivory"] .nav .navlinks{display:none!important}
+ html[data-theme="ivory"] .desktopHubSidebar{
+  width:76px!important;min-width:76px!important;max-width:76px!important;flex:0 0 76px!important;
+  padding:14px 9px!important;overflow:hidden!important;transition:width 190ms cubic-bezier(.2,.7,.2,1),min-width 190ms cubic-bezier(.2,.7,.2,1),max-width 190ms cubic-bezier(.2,.7,.2,1)!important;
+  position:relative!important;z-index:30!important
+ }
+ html[data-theme="ivory"] .desktopHubSidebar:hover,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned{
+  width:244px!important;min-width:244px!important;max-width:244px!important;flex-basis:244px!important
+ }
+ html[data-theme="ivory"] .hubSidebarBrand{height:38px;display:flex;align-items:center;gap:10px;padding:0 9px;margin:0 0 12px;white-space:nowrap;font-size:12px;font-weight:800;letter-spacing:-.04em}
+ html[data-theme="ivory"] .hubSidebarMonogram{width:29px;height:29px;flex:none;display:grid;place-items:center;border:1px solid #cfc4b4;border-radius:8px;color:#7f4549;font-size:10px;letter-spacing:-.04em}
+ html[data-theme="ivory"] .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .hubSidebarText,
+ html[data-theme="ivory"] .hubSidebarLabel,
+ html[data-theme="ivory"] .hubSidebarFooter{opacity:0;visibility:hidden;transition:opacity 110ms ease 0ms,visibility 0ms linear 190ms}
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarText,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarText,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarText,
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarLabel,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarLabel,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarLabel,
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarFooter,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarFooter,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarFooter{opacity:1;visibility:visible;transition-delay:65ms}
+ html[data-theme="ivory"] .desktopHubSidebar>button:not(.hubSidebarPin){width:100%;justify-content:flex-start;min-width:0;white-space:nowrap}
+ html[data-theme="ivory"] .desktopHubSidebar>button:not(.hubSidebarPin) .hubSidebarGlyph{flex:0 0 26px}
+ html[data-theme="ivory"] .desktopHubSidebar:not(:hover):not(:focus-within):not(.pinned) .hubSidebarLabel{height:0;margin:0!important;overflow:hidden}
+ html[data-theme="ivory"] .desktopHubSidebar:not(:hover):not(:focus-within):not(.pinned) .hubSidebarFooter{height:0;padding:0;margin:0;overflow:hidden}
+ html[data-theme="ivory"] .hubSidebarPin{width:38px!important;height:36px!important;min-height:36px!important;margin:0 0 8px!important;padding:0!important;display:grid!important;place-items:center!important;border:1px solid transparent!important;border-radius:8px!important;background:transparent!important;color:#746d62!important}
+ html[data-theme="ivory"] .hubSidebarPin:hover,html[data-theme="ivory"] .hubSidebarPin[aria-pressed="true"]{background:#e3dccf!important;color:#7f4549!important}
+ html[data-theme="ivory"] .desktopHubSidebar:not(:hover):not(:focus-within):not(.pinned)>button:not(.hubSidebarPin){justify-content:center;padding:0!important}
+}
+@media(min-width:701px) and (max-width:1100px){
+ html[data-theme="ivory"] .nav .navlinks{display:none!important}
+ html[data-theme="ivory"] .desktopHubSidebar{width:68px!important;min-width:68px!important;max-width:68px!important;flex:0 0 68px!important;padding:12px 7px!important}
+ html[data-theme="ivory"] .desktopHubSidebar .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .desktopHubSidebar .hubSidebarText,
+ html[data-theme="ivory"] .desktopHubSidebar .hubSidebarLabel,
+ html[data-theme="ivory"] .desktopHubSidebar .hubSidebarFooter{display:none!important}
+ html[data-theme="ivory"] .desktopHubSidebar>button:not(.hubSidebarPin){justify-content:center;padding:0!important}
+ html[data-theme="ivory"] .desktopHubSidebar .hubSidebarPin{display:grid!important}
+}
+@media(max-width:700px){
+ html[data-theme="ivory"] .desktopHubSidebar{display:none!important}
+ html[data-theme="ivory"] .nav .navlinks{display:none!important}
+ html[data-theme="ivory"] .mobileNav{left:10px!important;right:10px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;min-height:67px!important;padding:6px 7px max(6px,env(safe-area-inset-bottom))!important;border-radius:15px!important}
+ html[data-theme="ivory"] .mobileNav>button{min-height:50px!important;gap:3px!important;font-size:9px!important}
+}
+@media(prefers-reduced-motion:reduce){html[data-theme="ivory"] .desktopHubSidebar,html[data-theme="ivory"] .hubSidebarText,html[data-theme="ivory"] .hubSidebarLabel{transition:none!important}}
+/* Companion dark theme: the same identity, translated to ink and parchment. */
+html[data-theme="ink"]{
+ color-scheme:dark!important;
+ --wh-bg:#171615;--wh-bg2:#201e1b;--wh-panel:#211f1c;--wh-panel2:#2a2723;
+ --wh-white:#f1ece2;--wh-muted:#b6ac9d;--wh-dim:#8e8579;--wh-line:#403a33;--wh-line-soft:#332f29;
+ --wh-orange:#c18486;--wh-orange-light:#d19a9b;--wh-green:#78b393;--wh-red:#dc888b;
+ --oh-bg:#171615;--oh-surface:#211f1c;--oh-surface2:#2a2723;--oh-text:#f1ece2;--oh-muted:#b6ac9d;
+ --oh-line:#403a33;--oh-accent:#c18486;--oh-accent2:#c3a77e;--oh-positive:#78b393;--oh-negative:#dc888b;
+ --hub-color-canvas:#171615;--hub-color-surface:#211f1c;--hub-color-surface-raised:#2a2723;
+ --hub-color-text:#f1ece2;--hub-color-text-muted:#b6ac9d;--hub-color-text-subtle:#8e8579;
+ --hub-color-border:#403a33;--hub-color-border-subtle:#332f29;--hub-color-accent:#c18486;
+ --hub-color-positive:#78b393;--hub-color-negative:#dc888b;
+}
+html[data-theme="ink"],html[data-theme="ink"] body,html[data-theme="ink"] #root,html[data-theme="ink"] .app{background:#171615!important;color:#f1ece2!important}
+html[data-theme="ink"] .nav,html[data-theme="ink"] .desktopHubSidebar{background:#1c1a18!important;border-color:#403a33!important}
+html[data-theme="ink"] .desktopHubSidebar>button,html[data-theme="ink"] .navlinks>button{color:#b6ac9d!important}
+html[data-theme="ink"] .desktopHubSidebar>button.active{background:#352a29!important;color:#f1dada!important;border-color:#634447!important}
+html[data-theme="ink"] :where(.stat,.dashboardCard,.analysisCard,.chartbox,.filterPanel,.watchcard,.marketCard,.financeCard,.coolCard,.calcCard,.tablewrap,.screenerTableShell,.drawer,.fullDetail){background:#211f1c!important;color:#f1ece2!important;border-color:#403a33!important}
+html[data-theme="ink"] table th{background:#2a2723!important;color:#b6ac9d!important;border-color:#403a33!important}
+html[data-theme="ink"] table td{color:#f1ece2!important;border-color:#332f29!important}
+html[data-theme="ink"] .mobileNav{background:rgba(33,31,28,.97)!important;border-color:#403a33!important}
+html[data-theme="ink"] .mobileNav>button.active{background:#352a29!important;color:#e1b8b8!important}
+html[data-theme="ink"] .primary,html[data-theme="ink"] .loginButton{background:#f1ece2!important;color:#211f1c!important}
+html[data-theme="ink"] .terminalDesk .td-chart-tools>button{background:#2a2723!important;color:#f1ece2!important;border-color:#403a33!important}
+html[data-theme="ink"] .terminalDesk .td-chart-tools>button.selected{background:#a96e72!important;color:#fff!important;border-color:#a96e72!important}
