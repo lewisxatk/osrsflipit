@@ -29,3 +29,10 @@ test("Trading Terminal exposes range reset, brush zoom, fullscreen and observed 
   assert.ok(terminal.includes("marketHistoryCsv"));
   assert.ok(terminal.includes("Export observed chart data as CSV"));
 });
+
+test("chart brush resets when selected item or timeframe changes and controls are labelled", () => {
+  assert.ok(terminal.includes("useEffect(()=>{setBrushWindow(null)},[selected?.id,range])"));
+  assert.ok(terminal.includes('aria-label="Reset chart zoom"'));
+  assert.ok(terminal.includes('aria-label="Export observed chart data as CSV"'));
+  assert.ok(terminal.includes('aria-label="Expand chart fullscreen"'));
+});
