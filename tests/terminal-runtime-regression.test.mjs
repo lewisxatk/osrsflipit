@@ -72,6 +72,5 @@ test("Trading Terminal supports persistent per-item chart annotations and remova
 
 test("mobile chart toolbar reserves space for the floating quick calculator", () => {
   const styles = readFileSync(new URL("../src/layout-refresh.css", import.meta.url), "utf8");
-  assert.match(styles, /@media\(max-width:520px\)[\s\S]*?\.terminalDesk \.td-chart-tools\{padding-right:44px!important/);
-  assert.match(css,/padding-right:64px/,"mobile chart controls reserve clear space beside the floating calculator");
+  assert.match(styles, /@media\\(max-width:520px\\)[\\s\\S]*?\\.terminalDesk \\.td-chart-tools\\{padding-right:64px!important/,"mobile chart controls reserve clear space beside the floating calculator");
 });
