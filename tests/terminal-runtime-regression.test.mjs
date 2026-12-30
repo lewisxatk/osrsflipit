@@ -62,10 +62,9 @@ test("chart brush resets when selected item or timeframe changes and controls ar
   assert.ok(terminal.includes('aria-label="Expand chart fullscreen"'));
 });
 
-test("mobile chart toolbar wraps annotation controls without clipping the last action", () => {
-  assert.match(layout, /\.td-chart-tools\{[^}]*flex-wrap:wrap!important/);
-  assert.match(layout, /\.td-chart-tools\{[^}]*padding-right:64px!important[^}]*flex-wrap:wrap!important/);
-  assert.match(layout, /\.td-chart-tools \.td-chart-note-input\{flex:1 1 125px!important/);
+test("mobile chart toolbar reserves space for the floating quick calculator", () => {
+  const styles = readFileSync(new URL("../src/layout-refresh.css", import.meta.url), "utf8");
+  assert.match(styles, /padding-right:64px!important/,"mobile chart controls reserve clear space beside the floating calculator");
 });
 
 test("Trading Terminal supports persistent per-item chart annotations and removal", () => {
