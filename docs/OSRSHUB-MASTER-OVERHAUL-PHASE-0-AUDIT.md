@@ -215,3 +215,14 @@ The audited GitHub development commit `532307f6c6b37df645f10356233e64da1c34942c`
 - A further attempt to capture a tablet screenshot received Cloudflare Browser Rendering HTTP 429. Desktop/tablet visual evidence therefore remains outstanding.
 
 **Current disposition:** CI is green, but Phase 0 is not signed off. Remaining closure work is (1) add a separate test-only deployment path with explicit `osrshubtest` and test D1 bindings, then deploy the audited development commit and verify its `workers/commit_sha`; and (2) capture desktop/tablet screenshots after the Browser Rendering rate limit clears. Production remains untouched.
+
+
+### Final follow-up (2026-12-30, test deployment path)
+
+- Added `wrangler.test.jsonc`, explicitly targeting Worker `osrshubtest`, its separate D1 database, test origin and `./site` assets. The production `wrangler.jsonc` was not changed.
+- Added `npm run deploy:test`, which builds then deploys using only `wrangler.test.jsonc`. The existing `npm run deploy` production command remains unchanged.
+- Added a CI dry-run validation of the test Worker configuration. Workflow run #178, ID `52643654751`, for commit `0bd89c8e70f6c89eb29a2ad59b93bc4e2e646de7`, completed with conclusion **success**. Its steps explicitly show regression tests, production build and “Validate isolated test Worker deployment (dry run only)” all passed.
+- This proves the test config is syntactically accepted by Wrangler's deployment dry run. It does **not** prove a live deployment succeeded. No live deployment has been performed in this session, and the active test Worker remains the previously observed older deployment until a live deploy is confirmed.
+- The development branch now has a safe, separate test deployment command. A live deployment still requires a runner with Cloudflare deployment credentials; CI currently validates only the dry run. Production remains untouched.
+
+**Updated closure status:** code/config preparation and CI validation are complete. Phase 0 is still not signed off because live deployment to the test Worker, commit/version verification, and desktop/tablet browser screenshots remain outstanding. Mobile baseline is captured.
