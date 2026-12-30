@@ -56,11 +56,21 @@ No market price formulas, margin/tax calculations, item data, chart logic, tradi
 - Production Worker, production D1 and main are not targets. No production deployment or merge has been performed.
 
 ## Verification record
-- Regression suite, production bundle and Wrangler test-config dry run must be recorded from the final development-branch workflow run.
-- Test Worker activation is blocked when the two Cloudflare Actions secrets are not configured. A dry run does not deploy the site.
-- Browser visual inspection must use the test Worker version built from the final branch commit. Known deployed test Worker version 38 was created on 14 December 2026 and predates this Phase 1 completion work; it is not visual sign-off.
-- Production deployment was not performed and is not authorised.
 
-## Acceptance boundary
+- Development branch head at verification: `b58cb0520c4671a6b6603d6e16ee00728671ffbc`.
+- GitHub Actions run #241: SUCCESS — [view run](https://github.com/lewisxatk/osrsflipit/actions/runs/52654142863).
+- Regression suite: **164 passed, 0 failed**.
+- Production build: **Vite 6.4.6 built successfully**.
+- Test Worker validation: `wrangler deploy --dry-run --config wrangler.test.jsonc` succeeded.
+- Versioned source and production build archives were packaged and uploaded.
+- Browser smoke inspection of the CI build artifact was completed at 1440×1000, 1024×900 and 390×844. All three viewport widths stayed within the viewport with no horizontal document overflow.
+- Responsive navigation behaviour was checked: large desktop shows the primary navigation without the mobile bar; tablet and phone show the fixed destination bar and hide the compressed top-level link row.
+- Appearance selector: all seven options were selected and verified to update the document theme and the palette variables; light/dark native colour-scheme metadata was checked.
+- Interaction checks: desktop Tools opens and Escape closes it; mobile More opens, includes Combat Studio, and Escape closes it.
+- Browser smoke tests used a local CI build artifact with mocked API responses and local storage. This verifies shell rendering, responsive styling and client interactions; it does **not** verify live market data, OAuth, D1 or other deployed backend integrations.
+- Actual test Worker deployment remains skipped because repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not configured. A Wrangler dry run does not deploy the site. The currently deployed test Worker is still version 38 from 14 December 2026 and is not evidence of this Phase 1 build.
+- Production deployment, `main` merge and D1 migrations were not performed.
 
-Code changes, regression results and browser/test-Worker evidence are tracked separately. Phase 1 must not be marked fully verified until the current branch passes CI and a test Worker built from that commit is visually inspected at desktop, tablet and mobile sizes.
+## Remaining environment gate
+
+To complete end-to-end test-environment verification, configure the two repository Actions secrets under **Settings → Secrets and variables → Actions**. Then rerun the development-branch workflow so its explicitly test-only `npm run deploy:test` step can publish to `osrshubtest`. Do not add a production API token or use the default production deploy script.
