@@ -5,6 +5,15 @@ const source = readFileSync(new URL("../src/main.jsx", import.meta.url), "utf8")
 const start = source.indexOf("function TradingTerminal(");
 const end = source.indexOf("\nfunction ", start + 10);
 const terminal = source.slice(start, end);
+test("multi-graph comparisons do not turn missing metric observations into zero", () => {
+  const start = source.indexOf("function MultiGraphComparison(");
+  const end = source.indexOf("\nfunction ", start + 10);
+  const comparison = source.slice(start, end);
+  assert.ok(comparison.includes("p[g.key]!=null&&Number.isFinite(Number(p[g.key]))"));
+  assert.ok(comparison.includes("latest?g.format(latest[g.key]):\"—\""));
+  assert.ok(comparison.includes("connectNulls={false}"));
+});
+
 test("Trading Terminal declares all chart control state before effects and render", () => {
   for (const declaration of [
     "const [showVolume,setShowVolume]=useState",
