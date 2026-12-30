@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "osrshubtest",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-15",
+  "keep_vars": true,
+  "workers_dev": true,
+  "vars": {
+    "DISCORD_CLIENT_ID": "1549203891449626748",
+    "DISCORD_REDIRECT_URI": "https://osrshubtest.prices-app.workers.dev/api/auth/callback",
+    "PUBLIC_ORIGIN": "https://osrshubtest.prices-app.workers.dev",
+    "OSRSHUB_ENVIRONMENT": "test"
+  },
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "osrshubtest",
+      "database_id": "d66af6c1-3ddb-4c43-91bb-78385629b357"
+    }
+  ]
+}

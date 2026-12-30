@@ -705,3 +705,16 @@ html[data-theme="opera"] .app :is(button,[role="button"]):not(:disabled):hover{b
 .tradingTerminal .td-market-table th:nth-child(8),.tradingTerminal .td-market-table td:nth-child(8){min-width:105px}
 .tradingTerminal .td-market-table th:nth-child(9),.tradingTerminal .td-market-table td:nth-child(9){min-width:105px}
 .tradingTerminal .td-market-table td:nth-child(5) .td-limit-profit-note{display:block;margin-top:3px;font-size:10px;line-height:1.25;opacity:.75;white-space:nowrap}
+
+
+/* Phase 2 — Trading Terminal chart annotations */
+.td-chart-note-input{min-width:150px;max-width:190px;min-height:34px;padding:0 10px;border:1px solid var(--border,#343b37);border-radius:4px;background:var(--surface,#111715);color:var(--text,#f4f1ea);font:inherit;font-size:12px;outline:none}
+.td-chart-note-input::placeholder{color:var(--muted,#8b938d)}
+.td-chart-note-input:focus-visible{border-color:var(--oh-accent,#ff6a24);box-shadow:0 0 0 2px color-mix(in srgb,var(--oh-accent,#ff6a24) 22%,transparent)}
+.td-chart-notes{display:flex;flex-wrap:wrap;gap:7px;padding:10px 12px;border-top:1px solid var(--border,#343b37);background:var(--surface,#111715)}
+.td-chart-notes>div{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:6px 9px;border:1px solid color-mix(in srgb,var(--oh-accent,#ff6a24) 38%,var(--border,#343b37));border-radius:4px;background:color-mix(in srgb,var(--oh-accent,#ff6a24) 7%,var(--surface,#111715));font-size:11px}
+.td-chart-notes>div>span{overflow-wrap:anywhere;color:var(--text,#f4f1ea);font-weight:650}
+.td-chart-notes>div>small{color:var(--muted,#8b938d);white-space:nowrap}
+.td-chart-notes>div>button{width:22px;height:22px;flex:0 0 22px;border:1px solid var(--border,#343b37);border-radius:3px;background:transparent;color:var(--muted,#a6aaa6);cursor:pointer}
+.td-chart-notes>div>button:hover,.td-chart-notes>div>button:focus-visible{border-color:var(--oh-accent,#ff6a24);color:var(--text,#f4f1ea)}
+@media(max-width:680px){.td-chart-note-input{flex:1 1 150px;min-width:0;max-width:none}.td-chart-notes>div{flex:1 1 100%}.td-chart-notes>div>small{margin-left:auto}}

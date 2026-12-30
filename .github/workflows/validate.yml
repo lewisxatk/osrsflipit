@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, feat/combat-studio-engine-intelligence]
 
 permissions:
   contents: read
@@ -13,6 +13,9 @@ jobs:
   validate:
     name: Tests, production build, and versioned ZIPs
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -26,6 +29,11 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
+      - name: Validate isolated test Worker deployment (dry run only)
+        run: npx --yes wrangler@4 deploy --dry-run --config wrangler.test.jsonc
+      - name: Deploy validated build to isolated OSRS Hub test Worker
+        if: ${{ github.event_name == 'push' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: npm run deploy:test
       - name: Package versioned source and production bundle
         run: |
           VERSION="$(node -p "require('./package.json').version")"
