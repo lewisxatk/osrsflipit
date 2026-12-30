@@ -26,6 +26,8 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
+      - name: Validate isolated test Worker deployment (dry run only)
+        run: npx --yes wrangler@4 deploy --dry-run --config wrangler.test.jsonc
       - name: Package versioned source and production bundle
         run: |
           VERSION="$(node -p "require('./package.json').version")"
