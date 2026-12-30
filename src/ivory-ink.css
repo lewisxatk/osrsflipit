@@ -114,12 +114,26 @@ html[data-theme="ivory"] .hubAppearanceOption.active{background:#eee9df!importan
 }
 @media(min-width:701px) and (max-width:1100px){
  html[data-theme="ivory"] .nav .navlinks{display:none!important}
- html[data-theme="ivory"] .desktopHubSidebar{width:68px!important;min-width:68px!important;max-width:68px!important;flex:0 0 68px!important;padding:12px 7px!important}
+ html[data-theme="ivory"] .desktopHubSidebar{width:68px!important;min-width:68px!important;max-width:68px!important;flex:0 0 68px!important;padding:12px 7px!important;overflow:hidden!important;transition:width 190ms cubic-bezier(.2,.7,.2,1),min-width 190ms cubic-bezier(.2,.7,.2,1),max-width 190ms cubic-bezier(.2,.7,.2,1)!important}
+ html[data-theme="ivory"] .desktopHubSidebar:hover,html[data-theme="ivory"] .desktopHubSidebar:focus-within,html[data-theme="ivory"] .desktopHubSidebar.pinned{width:220px!important;min-width:220px!important;max-width:220px!important;flex-basis:220px!important}
  html[data-theme="ivory"] .desktopHubSidebar .hubSidebarBrand>span:last-child,
  html[data-theme="ivory"] .desktopHubSidebar .hubSidebarText,
  html[data-theme="ivory"] .desktopHubSidebar .hubSidebarLabel,
- html[data-theme="ivory"] .desktopHubSidebar .hubSidebarFooter{display:none!important}
- html[data-theme="ivory"] .desktopHubSidebar>button:not(.hubSidebarPin){justify-content:center;padding:0!important}
+ html[data-theme="ivory"] .desktopHubSidebar .hubSidebarFooter{opacity:0;visibility:hidden;transition:opacity 110ms ease,visibility 0ms linear 190ms}
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarBrand>span:last-child,
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarText,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarText,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarText,
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarLabel,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarLabel,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarLabel,
+ html[data-theme="ivory"] .desktopHubSidebar:hover .hubSidebarFooter,
+ html[data-theme="ivory"] .desktopHubSidebar:focus-within .hubSidebarFooter,
+ html[data-theme="ivory"] .desktopHubSidebar.pinned .hubSidebarFooter{opacity:1;visibility:visible;transition-delay:65ms}
+ html[data-theme="ivory"] .desktopHubSidebar>button:not(.hubSidebarPin){justify-content:flex-start;padding:0 10px!important;white-space:nowrap}
+ html[data-theme="ivory"] .desktopHubSidebar:not(:hover):not(:focus-within):not(.pinned)>button:not(.hubSidebarPin){justify-content:center;padding:0!important}
  html[data-theme="ivory"] .desktopHubSidebar .hubSidebarPin{display:grid!important}
 }
 @media(max-width:700px){
