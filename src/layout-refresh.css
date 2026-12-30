@@ -604,3 +604,13 @@ html[data-theme="light"] body,html[data-theme="light"] #root,html[data-theme="li
 @media(max-width:700px){
   html[data-theme] .nav .navlinks{display:none!important}
 }
+
+/* The legacy theme layer hides .mobileNav globally. Re-enable it only in
+   tablet/phone breakpoints; the large-desktop rule above keeps it out of
+   the desktop information architecture. */
+@media(max-width:1100px){
+  html[data-theme] .mobileNav{display:flex!important}
+}
+@media(min-width:701px) and (max-width:1366px) and (pointer:coarse){
+  html[data-theme] .mobileNav{display:flex!important}
+}
