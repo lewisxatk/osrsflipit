@@ -21,3 +21,11 @@ test("Trading Terminal history uses normalized observations and preserves missin
   assert.ok(source.includes('normalizeMarketHistory(history).map'));
   assert.ok(source.includes('connectNulls={false}'));
 });
+
+test("Trading Terminal exposes range reset, brush zoom, fullscreen and observed CSV export", () => {
+  assert.ok(terminal.includes("Brush dataKey=\"timestamp\""));
+  assert.ok(terminal.includes("setBrushWindow(null)"));
+  assert.ok(terminal.includes("requestFullscreen"));
+  assert.ok(terminal.includes("marketHistoryCsv"));
+  assert.ok(terminal.includes("Export observed chart data as CSV"));
+});
