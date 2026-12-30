@@ -23,7 +23,7 @@ test("Watched remains the default while saved theme preferences are selectable a
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const designSystem = readFileSync(new URL("../src/design-system.css", import.meta.url), "utf8");
   assert.ok(app.includes('safeRead("osrsflipit-theme","watched")'));
-  assert.ok(app.includes('["watched","dark","aurora","void"]'));
+  assert.ok(app.includes('["watched","dark","aurora","void","frost","opera","light"]'));
   assert.ok(app.includes('document.documentElement.dataset.theme=theme'));
   assert.ok(app.includes('import "./design-system.css"'));
   assert.ok(designSystem.includes('@import "./watched-redesign.css";'));
