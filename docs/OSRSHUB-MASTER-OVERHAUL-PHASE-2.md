@@ -9,8 +9,8 @@ Turn the existing OSRS trading charts into a professional market-analysis experi
 
 ## Implemented in this pass
 - Added a small chart-data engine that normalizes timestamped market observations, validates positive price values, normalizes volume, sorts samples chronologically and deterministically resolves duplicate timestamps.
-- Retains missing buy/sell values as null instead of dropping one side of a timestamp. The chart now explicitly does not connect across missing observations, avoiding visually fabricated continuity.
-- Added unit tests for ordering, duplicate handling, invalid data, missing series values and safe empty inputs.
+- Retains missing buy/sell values as null instead of dropping one side of a timestamp. All Trading Terminal buy/sell line and area series and Item Analytics comparison lines explicitly break across missing observations. Tooltip values now show an em dash for missing observations and never interpolate or carry forward a neighbouring price.
+- Added unit tests for ordering, duplicate handling, invalid data, missing series values and safe empty inputs. Added runtime regression coverage to ensure the Terminal tooltip cannot fabricate prices and every relevant series breaks across missing observations.
 - Added a Recharts Brush navigator for selecting a visible time window, an explicit reset-zoom control, fullscreen chart expansion and CSV export of normalized observed history. CSV keeps missing buy/sell values blank rather than interpolating them.
 - Refined chart toolbar hierarchy and theme-aware control surfaces after live desktop/mobile inspection: compact wrapped control rows, consistent focus rings, no oversized white default buttons, and fullscreen chart sizing.
 - Existing Trading Terminal timeframes, buy/sell toggles, volume bars, line/area modes, crosshair, colour preferences, comparison selection, historical replay and Item Analytics multi-graph views remain intact.
