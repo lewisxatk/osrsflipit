@@ -25,8 +25,8 @@ test("Trading Terminal history uses normalized observations and preserves missin
 
 test("chart tooltip reports missing buy/sell observations honestly and lines do not bridge gaps", () => {
   assert.ok(terminal.includes('const observed=(key)=>'));
-  assert.ok(terminal.includes('buyAt>0?money(buyAt):"—"'));
-  assert.ok(terminal.includes('sellAt>0?money(sellAt):"—"'));
+  assert.ok(terminal.includes('buyAt!=null?money(buyAt):"—"'));
+  assert.ok(terminal.includes('sellAt!=null?money(sellAt):"—"'));
   assert.ok(terminal.includes('connectNulls={false}'));
   assert.doesNotMatch(terminal, /estimated|left\.v\+\(right\.v-left\.v\)/);
 });
