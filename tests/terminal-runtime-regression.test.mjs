@@ -6,6 +6,7 @@ const start = source.indexOf("function TradingTerminal(");
 const end = source.indexOf("\nfunction ", start + 10);
 const terminal = source.slice(start, end);
 const layout = readFileSync(new URL("../src/layout-refresh.css", import.meta.url), "utf8");
+const ivory = readFileSync(new URL("../src/ivory-ink.css", import.meta.url), "utf8");
 test("multi-graph comparisons do not turn missing metric observations into zero", () => {
   const start = source.indexOf("function MultiGraphComparison(");
   const end = source.indexOf("\nfunction ", start + 10);
