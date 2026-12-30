@@ -679,5 +679,5 @@ html[data-theme] .terminalDesk .td-chart-notes button{
 
 @media(max-width:520px){
   /* Keep the floating quick calculator from covering the final chart toolbar action. */
-  html[data-theme] .terminalDesk .td-chart-tools{padding-right:44px!important;box-sizing:border-box!important}
+  html[data-theme] .terminalDesk .td-chart-tools{padding-right:64px!important;box-sizing:border-box!important}
 }
