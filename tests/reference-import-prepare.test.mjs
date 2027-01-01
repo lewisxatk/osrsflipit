@@ -185,11 +185,14 @@ test('does not allow importing a dataset outside the caller declared required fa
   assert.equal(result.importPlan, null);
 });
 
-test('blocks a selected dataset that was not included in the snapshot', () => {
-  const result = prepareReferenceImport(base({ dataset: 'prayers' }));
+test('blocks a selected dataset that is missing from the required snapshot before planning', () => {
+  const result = prepareReferenceImport(base({
+    datasets: { npcs: [npc()] },
+  }));
   assert.equal(result.accepted, false);
-  assert.equal(result.stage, 'dataset_selection');
-  assert.ok(result.reasons.some(reason => reason.code === 'import_dataset_missing'));
+  assert.equal(result.stage, 'snapshot_gate');
+  assert.ok(result.reasons.some(reason => reason.code === 'required_dataset_missing'));
+  assert.ok(result.reasons.some(reason => reason.code === 'dataset_measurement_missing'));
   assert.equal(result.importPlan, null);
 });
 
