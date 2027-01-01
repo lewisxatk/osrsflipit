@@ -97,7 +97,12 @@ export async function executeNextReferenceImportBatch({
     return { accepted: false, status: 'blocked', reasons: [issue('clock_invalid')] };
   }
 
-  const state = await readMeta(db);
+  let state;
+  try {
+    state = await readMeta(db);
+  } catch {
+    return { accepted: false, status: 'blocked', reasons: [issue('meta_read_failed')] };
+  }
   if (!state.accepted) return { accepted: false, status: 'blocked', reasons: state.reasons };
 
   if (state.reservation?.status === 'reserved') {
@@ -138,7 +143,12 @@ export async function executeNextReferenceImportBatch({
   }
 
   const batch = plan.batches[0];
-  const existingRows = await readExistingRows(db, batch.dataset, batch.rows);
+  let existingRows;
+  try {
+    existingRows = await readExistingRows(db, batch.dataset, batch.rows);
+  } catch {
+    return { accepted: false, status: 'blocked', reasons: [issue('existing_rows_query_failed')] };
+  }
   if (!existingRows) {
     return { accepted: false, status: 'blocked', reasons: [issue('existing_rows_query_invalid')] };
   }
@@ -180,16 +190,20 @@ export async function executeNextReferenceImportBatch({
 
   const verified = verifyReferenceImportTransactionResults(results, transaction.writeCount);
   if (!verified.accepted && verified.status === 'uncertain') {
-    const refreshed = await readMeta(db);
-    if (refreshed.accepted && refreshed.checkpointJson === canonicalizeReferenceJson(batch.cursorAfter)) {
-      return {
-        accepted: true,
-        status: 'committed_reconciled',
-        dataset: batch.dataset,
-        rowsWritten: transaction.writeCount,
-        remainingRows: items.length - batch.cursorAfter.itemsIndex + npcs.length - batch.cursorAfter.npcsIndex,
-        cursor: batch.cursorAfter,
-      };
+    try {
+      const refreshed = await readMeta(db);
+      if (refreshed.accepted && refreshed.checkpointJson === canonicalizeReferenceJson(batch.cursorAfter)) {
+        return {
+          accepted: true,
+          status: 'committed_reconciled',
+          dataset: batch.dataset,
+          rowsWritten: transaction.writeCount,
+          remainingRows: items.length - batch.cursorAfter.itemsIndex + npcs.length - batch.cursorAfter.npcsIndex,
+          cursor: batch.cursorAfter,
+        };
+      }
+    } catch {
+      return { accepted: false, status: 'uncertain', reasons: [issue('commit_reconciliation_failed')] };
     }
   }
   if (!verified.accepted) {
