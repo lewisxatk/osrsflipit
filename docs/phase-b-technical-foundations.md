@@ -1,6 +1,6 @@
 # Phase B — Technical Foundations
 
-This document records the reusable safeguards added on the isolated
+This document records reusable safeguards added on the isolated
 `phase-b/technical-foundations` branch and the gates required before they are
 connected to the deployed Worker.
 
@@ -28,6 +28,13 @@ The market adapter deliberately keeps the OSRS Wiki Prices API feeds distinct:
   the existing history timestamp convention and derives the local hour using
   the Europe/London 00–23 clock, including daylight-saving transitions.
 
+The test database schema was checked read-only. It already contains
+`market_current`, `market_events`, `market_price_history`,
+`market_hourly_stats` and `market_snapshots`; the history/event/hourly tables
+were empty at the time of the check. There were 150 `market_current` rows and
+none had non-zero high- or low-side volume. This confirms that the adapter is
+not yet feeding the actual Worker/D1 path.
+
 Before Worker integration, confirm the live D1 history schema, uniqueness key,
 retention policy, transaction size, and existing aggregation semantics. Then
 perform a test-only dry comparison against a known snapshot before enabling any
@@ -46,9 +53,15 @@ writes.
 - never retries an aborted request or a non-transient HTTP response;
 - returns the parsed payload, response status and attempt count.
 
-Use it for idempotent upstream reads only. Do not use it to replay POSTs,
-database writes, or other mutating operations. Keep per-source retry settings
-conservative and avoid concurrent retry storms.
+`src/ingestion-source-batch.js` composes that helper across independent
+read-only sources with a configurable concurrency ceiling, stable input-order
+results, and explicit required/optional failure reporting. A caller must check
+`complete` and `failedRequired` before advancing source cursors or committing
+any database changes.
+
+Use these helpers for idempotent upstream reads only. Do not use them to replay
+POSTs, database writes, or other mutating operations. Keep per-source retry
+settings conservative and avoid concurrent retry storms.
 
 ## D1 write accounting
 
@@ -68,10 +81,38 @@ Important accounting rules:
 - The 25,000 figure is an internal safety ceiling, not the platform quota.
   Reconcile actual rolling usage before changing it.
 
+A test-only `data_meta.d1_writer_config` record had a stale 50,000 soft limit.
+It was changed with a guarded, single-row update to 25,000 while retaining the
+existing mapping chunk and market-sync interval. Cloudflare reported exactly
+one row written for that administrative update, and a subsequent read verified
+the new value. No market tables or user data were changed by this operation.
+
 Cloudflare documents that indexes can add rows-written accounting and that
 query metadata exposes rows written:
 https://developers.cloudflare.com/d1/platform/pricing/
 https://developers.cloudflare.com/d1/observability/metrics-analytics/
+
+## Migration tracking and schema drift
+
+`src/migration-audit.js` compares repository migration names, the presence of
+the D1 migration ledger, recorded migration names and observed schema objects.
+It never executes SQL and never authorizes automatic migration application.
+
+The test database did not contain a `d1_migrations` table even though the
+existing application tables and the current market-history table were already
+present. Therefore a blind `wrangler d1 migrations apply` could replay SQL
+against an existing schema. No migration was run and no ledger was created.
+Manual reconciliation must establish which historical migrations actually ran
+before the ledger is repaired.
+
+## Test database data-source snapshot
+
+The read-only check showed the prices feed marked healthy, while OSRSBox item
+summary, items, monsters, prayers, and Wiki content sources were marked as
+errors. The test database contained 4,684 `osrs_items`, 88
+`osrs_monster_data` rows, 2,223 `osrs_item_data` rows, and no rows in
+`osrs_monsters` or `osrs_prayers`. This points to a reference-data recovery
+problem, not simply a missing retry primitive.
 
 ## Gates before live integration
 
