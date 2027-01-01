@@ -74,19 +74,22 @@ test('maps an explicit GE buy limit but does not invent a missing one', () => {
 });
 
 test('supports cache-style item ID and cost aliases without guessing relationships', () => {
-  const result = plan({
-    records: [item({
-      item_id: 4151,
-      id: undefined,
-      cost: 100,
-      value: 100,
-      highalch: 60,
-      linked_id_item: 4152,
-      linked_id_noted: 4152,
-    })],
+  const source = item({
+    cost: 100,
+    highalch: 60,
+    linked_id_item: 4152,
+    linked_id_noted: 4152,
   });
-  assert.equal(result.accepted, false);
-  assert.ok(result.reasons.some(reason => reason.code === 'field_invalid'));
+  delete source.id;
+  source.item_id = 4151;
+
+  const result = plan({ records: [source] });
+  assert.equal(result.accepted, true);
+  assert.equal(result.rows[0].item_id, 4151);
+  assert.equal(result.rows[0].value, 100);
+  assert.equal(result.rows[0].high_alch, 60);
+  assert.equal(result.rows[0].linked_id, null);
+  assert.equal(JSON.parse(result.rows[0].data_json).linked_id_noted, 4152);
 });
 
 test('blocks conflicting item aliases and duplicate IDs', () => {
