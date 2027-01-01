@@ -78,13 +78,21 @@ export function prepareReferenceUpsertBatch(dataset, rows) {
 
   const statements = [];
   const reasons = [];
+  const seenIds = new Set();
+  const idColumn = TARGETS[dataset].idColumn;
   rows.forEach((row, index) => {
     const bound = bindReferenceUpsertRow(dataset, row);
     if (!bound.accepted) {
       reasons.push(...bound.reasons.map(reason => ({ ...reason, index })));
-    } else {
-      statements.push({ sql, values: bound.values });
+      return;
     }
+    const id = row[idColumn];
+    if (seenIds.has(id)) {
+      reasons.push(issue('row_id_duplicate', { index, id, column: idColumn }));
+      return;
+    }
+    seenIds.add(id);
+    statements.push({ sql, values: bound.values });
   });
   if (reasons.length) {
     return { accepted: false, sql, statements: [], reasons };
