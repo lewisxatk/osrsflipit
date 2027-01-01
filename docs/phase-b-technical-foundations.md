@@ -401,6 +401,21 @@ helpers: they do not fetch/decode the cache, connect to D1, generate SQL or
 write records. The importer must still validate relationships, coverage and a
 reviewed dry-run before any D1 write.
 
+`src/openrs2-entity-adapter.js` maps the decoded cache shape into the
+reference-plan input shape. It consumes the decoder's entity and relation
+arrays, keeps all supported item kinds (including noted and placeholder
+variants), maps the cache's item and NPC fields, and attaches typed
+relationships to their source record. It retains the original nested source
+data as well as the relationship list in the canonical payload. It rejects
+duplicate entity IDs, malformed identity/data fields, invalid relationship
+records, and relationships whose source or target entity is missing. It does
+not map a relationship into the ambiguous singular `linked_id` column.
+
+The adapter maps only data actually supplied by the cache. GE limits,
+high-alchemy values and item icons remain unknown when absent; NPC max hits,
+drops, immunities, weaknesses and spawn locations also remain outside this
+cache-derived dataset. These must not be inferred from unrelated fields.
+
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
 admin-auth smoke test has been completed. No sync endpoint was invoked and no
