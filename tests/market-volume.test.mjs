@@ -67,3 +67,12 @@ test('rejects malformed timestamps and invalid IDs/prices', () => {
   assert.deepEqual(buildHourlyHistoryRows({ data: { '1': { avgLowPrice: 10, lowPriceVolume: 2 } } }), []);
   assert.deepEqual(buildHourlyHistoryRows({ timestamp: 10, data: { nope: { avgLowPrice: 10, lowPriceVolume: 2 }, '2': { avgLowPrice: 0, lowPriceVolume: 2 } } }), []);
 });
+
+test('uses Europe/London hour buckets rather than UTC during British Summer Time', () => {
+  const summerTimestamp = Date.UTC(2023, 6, 1, 12, 0, 0) / 1000;
+  const rows = buildHourlyHistoryRows({
+    timestamp: summerTimestamp,
+    data: { '4151': { avgLowPrice: 100, lowPriceVolume: 1 } },
+  });
+  assert.equal(rows[0].localHour, 13);
+});
