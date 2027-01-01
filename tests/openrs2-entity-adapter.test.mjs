@@ -254,6 +254,28 @@ test('keeps entity identity fields authoritative over unexpected nested data key
   assert.equal(result.items[0].kind, 'item');
 });
 
+test('excludes ID-zero cache sentinels and their relationships explicitly', () => {
+  const sourceEntities = [
+    ...entities(),
+    { type: 'item', id: 0, name: null, kind: 'unnamed', data: {} },
+    { type: 'npc', id: 0, name: null, kind: 'unnamed', data: {} },
+  ];
+  const sourceRelations = [
+    ...relations(),
+    { type: 'item', from: 4151, relation: 'placeholder', to: 0 },
+    { type: 'npc', from: 0, relation: 'transforms_to', to: 415 },
+  ];
+  const result = adaptOpenRs2EntitiesForReferenceImport({
+    entities: sourceEntities,
+    relations: sourceRelations,
+  });
+  assert.equal(result.accepted, true);
+  assert.deepEqual(result.excludedSentinelEntities, { items: 1, npcs: 1 });
+  assert.equal(result.excludedSentinelRelations, 2);
+  assert.ok(result.items.every(row => row.id > 0));
+  assert.ok(result.npcs.every(row => row.id > 0));
+});
+
 test('rejects non-array cache decoder outputs', () => {
   const result = adaptOpenRs2EntitiesForReferenceImport({ entities: null, relations: [] });
   assert.equal(result.accepted, false);
