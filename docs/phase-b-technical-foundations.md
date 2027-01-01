@@ -84,6 +84,26 @@ a caller AbortSignal and cancels the sibling feed request when either /latest
 or /1h fails, avoiding orphaned upstream requests. Tests cover overflow,
 caller cancellation, and sibling-feed cancellation.
 
+## Reference snapshot acceptance
+
+`src/reference-snapshot-gate.js` is a pure, fail-closed acceptance check for
+future reference-data imports. The caller must declare its required dataset
+families and an explicit maximum snapshot age. The gate requires:
+- a named source and non-empty source revision;
+- an explicit `complete: true` marker;
+- a canonical UTC generation timestamp within the caller's freshness window
+  (with a small, configured allowance for clock skew);
+- a positive, safe-integer record count and SHA-256 checksum for every
+  required dataset; and
+- valid optional byte-size metadata when supplied.
+
+The helper returns structured rejection reasons. It does not fetch data, write
+to D1, infer whether a source is trustworthy, or grant import permission by
+itself. The import caller must still validate record schemas, cross-dataset
+relationships, expected coverage and a dry-run diff before any write. Tests
+cover stale/future/invalid dates, incomplete snapshots, missing datasets,
+empty counts, invalid digests and invalid gate configuration.
+
 `src/market-crash-candidate.js` adds a conservative, pure candidate gate for
 historical price-drop analysis. It requires a minimum observation count and
 history span, recent observations without excessive gaps, sufficient volume
