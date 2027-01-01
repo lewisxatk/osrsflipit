@@ -64,9 +64,10 @@ function makeTransaction({ existingCheckpoint = null, writes = 0, softLimit = 25
 function executeBatch(db, plan) {
   db.exec('BEGIN');
   try {
-    const results = plan.statements.map(statement =>
-      db.prepare(statement.sql).run(...statement.values)
-    );
+    const results = plan.statements.map(statement => {
+      const result = db.prepare(statement.sql).run(...statement.values);
+      return { meta: { changes: Number(result.changes) } };
+    });
     db.exec('COMMIT');
     return results;
   } catch (error) {
