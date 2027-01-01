@@ -149,6 +149,7 @@ test('feeds adapted cache entities into the existing D1 item import preflight', 
   assert.equal(plan.rows[0].noted, 0);
   assert.equal(plan.rows[1].noted, 1);
   assert.equal(plan.rows[0].linked_id, null);
+  assert.equal(plan.rows[2].noted, 0);
   assert.deepEqual(JSON.parse(plan.rows[0].data_json).relationships, [
     { relation: 'noted_form', id: 4152 },
     { relation: 'placeholder', id: 14032 },
