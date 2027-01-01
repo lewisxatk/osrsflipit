@@ -159,7 +159,7 @@ test('formats midnight as hour zero in the Europe/London time zone', () => {
   const midnightTimestamp = Date.UTC(2023, 0, 2, 0, 0, 0) / 1000;
   const rows = buildHourlyHistoryRows({
     timestamp: midnightTimestamp,
-    data: { '4151': { avgLowPrice: 100, highPriceVolume: 1, lowPriceVolume: 2 } },
+    data: { '4151': { avgHighPrice: 110, avgLowPrice: 100, highPriceVolume: 1, lowPriceVolume: 2 } },
   });
   assert.equal(rows[0].localHour, 0);
 });
