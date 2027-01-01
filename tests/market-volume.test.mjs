@@ -150,7 +150,7 @@ test('uses Europe/London hour buckets rather than UTC during British Summer Time
   const summerTimestamp = Date.UTC(2023, 6, 1, 12, 0, 0) / 1000;
   const rows = buildHourlyHistoryRows({
     timestamp: summerTimestamp,
-    data: { '4151': { avgLowPrice: 100, highPriceVolume: 1, lowPriceVolume: 2 } },
+    data: { '4151': { avgHighPrice: 110, avgLowPrice: 100, highPriceVolume: 1, lowPriceVolume: 2 } },
   });
   assert.equal(rows[0].localHour, 13);
 });
