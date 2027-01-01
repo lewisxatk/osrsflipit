@@ -1,9 +1,10 @@
 const median = values => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2
-    ? sorted[middle]
-    : (sorted[middle - 1] + sorted[middle]) / 2;
+  if (sorted.length % 2) return sorted[middle];
+  const lower = sorted[middle - 1];
+  const upper = sorted[middle];
+  return lower + (upper - lower) / 2;
 };
 
 function fail(reason, details = {}) {
@@ -138,7 +139,7 @@ export function evaluateMarketCrashCandidate(observations, options = {}) {
 
   const priorRows = rows.slice(0, -1);
   const peakPrice = Math.max(...priorRows.map(row => row.price));
-  const dropPct = (peakPrice - latest.price) / peakPrice;
+  const dropPct = 1 - latest.price / peakPrice;
   if (dropPct < minimumDropPct) {
     return fail('price_drop_below_threshold', {
       dropPct,
@@ -171,6 +172,14 @@ export function evaluateMarketCrashCandidate(observations, options = {}) {
   }
 
   const volumeMultiple = latest.volume / baselineMedianVolume;
+  if (!Number.isFinite(volumeMultiple)) {
+    return fail('volume_multiple_not_finite', {
+      volumeMultiple,
+      baselineMedianVolume,
+      dropPct,
+      volumeCoverage,
+    });
+  }
   if (volumeMultiple < minimumVolumeMultiple) {
     return fail('volume_surge_below_threshold', {
       volumeMultiple,
