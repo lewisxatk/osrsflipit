@@ -60,6 +60,14 @@ test('rejects non-array datasets and empty record arrays', () => {
   assert.throws(() => measureReferenceDataset([]), /at least one record/);
 });
 
+test('keeps prototype-like dataset names as ordinary own data keys', () => {
+  const datasets = JSON.parse('{"__proto__":[{"id":1}]}');
+  const measured = measureReferenceDatasets(datasets);
+  assert.equal(Object.getPrototypeOf(measured), null);
+  assert.equal(Object.prototype.hasOwnProperty.call(measured, '__proto__'), true);
+  assert.equal(measured.__proto__.recordCount, 1);
+});
+
 test('rejects empty dataset collections and invalid dataset containers', () => {
   assert.throws(() => measureReferenceDatasets({}), /At least one/);
   assert.throws(() => measureReferenceDatasets([]), /plain object/);
