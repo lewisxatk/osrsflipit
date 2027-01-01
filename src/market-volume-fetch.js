@@ -3,6 +3,7 @@ import {
   assessVolumeCoverage,
   buildHourlyHistoryRows,
 } from './market-volume.js';
+import { fetchJsonWithRetry } from './ingestion-fetch.js';
 
 const DEFAULT_API = 'https://prices.runescape.wiki/api/v2/osrs';
 const DEFAULT_USER_AGENT = 'OSRS Hub market intelligence (contact via OSRS Hub)';
@@ -10,7 +11,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Fetch both documented market feeds without conflating their meanings.
- * fetchImpl is injectable so tests can exercise failures without network access.
+ * Both reads use the shared bounded GET retry helper. fetchImpl and wait are
+ * injectable so tests exercise retry and failure paths without network access.
  */
 export async function fetchMarketSnapshot({
   fetchImpl = globalThis.fetch,
@@ -19,19 +21,19 @@ export async function fetchMarketSnapshot({
   now = Date.now(),
   minimumCoverage = 0.05,
   minimumItems = 100,
+  retry = {},
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new TypeError('A fetch implementation is required.');
+  if (typeof apiBase !== 'string' || apiBase.trim() === '') throw new TypeError('A non-empty API base URL is required.');
 
   const headers = { 'User-Agent': userAgent, Accept: 'application/json' };
-  const [latestResponse, hourlyResponse] = await Promise.all([
-    fetchImpl(`${apiBase}/latest`, { headers }),
-    fetchImpl(`${apiBase}/1h`, { headers }),
+  const [latestResult, hourlyResult] = await Promise.all([
+    fetchJsonWithRetry(`${apiBase}/latest`, { ...retry, fetchImpl, headers: { ...headers, ...(retry.headers || {}) } }),
+    fetchJsonWithRetry(`${apiBase}/1h`, { ...retry, fetchImpl, headers: { ...headers, ...(retry.headers || {}) } }),
   ]);
 
-  if (!latestResponse?.ok) throw new Error(`OSRS Wiki /latest returned HTTP ${latestResponse?.status ?? 'unknown'}`);
-  if (!hourlyResponse?.ok) throw new Error(`OSRS Wiki /1h returned HTTP ${hourlyResponse?.status ?? 'unknown'}`);
-
-  const [latest, hourly] = await Promise.all([latestResponse.json(), hourlyResponse.json()]);
+  const latest = latestResult.data;
+  const hourly = hourlyResult.data;
   if (!latest?.data || typeof latest.data !== 'object' || Array.isArray(latest.data)) {
     throw new Error('OSRS Wiki /latest response has no valid item data.');
   }
@@ -39,7 +41,13 @@ export async function fetchMarketSnapshot({
     throw new Error('OSRS Wiki /1h response has no valid item data.');
   }
 
-  const timestampSeconds = Number(hourly.timestamp);
+  const timestampValue = hourly.timestamp;
+  if (timestampValue === null || timestampValue === undefined ||
+      (typeof timestampValue === 'string' && timestampValue.trim() === '') ||
+      typeof timestampValue === 'boolean') {
+    throw new Error('OSRS Wiki /1h response has no valid timestamp.');
+  }
+  const timestampSeconds = Number(timestampValue);
   if (!Number.isFinite(timestampSeconds) || timestampSeconds <= 0) {
     throw new Error('OSRS Wiki /1h response has no valid timestamp.');
   }
@@ -62,6 +70,10 @@ export async function fetchMarketSnapshot({
     capturedAt,
     ageMs: Math.max(0, ageMs),
     volumeSignalsAllowed: coverage.reliable,
+    attempts: {
+      latest: latestResult.attempts,
+      hourly: hourlyResult.attempts,
+    },
     source: 'OSRS Wiki Prices API v2 /latest + /1h',
   };
 }
