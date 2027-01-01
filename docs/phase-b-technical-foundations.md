@@ -427,6 +427,17 @@ The first executable cache-decoding pipeline is now in the branch:
   game records. Temporary cache files, the decoded SQLite database and the
   in-memory dataset arrays are removed when the job finishes.
 
+The first completed core decode exposed why freshness must be an independent
+gate: the selector initially chose cache 659/build 202 from December 2021
+because the timestamp parser accepted only a trailing `Z` and rejected
+equivalent zero-offset `+00:00` timestamps on newer cache records. The parser
+now normalises both UTC representations while still rejecting non-zero
+offsets and impossible dates. The builder rejects a selected cache older than
+30 days before downloading it; the report builder repeats that freshness
+check and rejects timestamps more than five minutes in the future. Rejected
+cache metadata is summarised by reason code so source-selection regressions
+are visible rather than silently selecting an old snapshot.
+
 The workflow intentionally does not upload a raw-data artifact, write to D1,
 call a Worker route or deploy anything. This avoids publishing decoded game
 content from the public repository while commercial redistribution rights are
