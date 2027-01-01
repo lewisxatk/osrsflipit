@@ -300,22 +300,32 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest full validation run #440 (workflow run ID 53195512988) completed
-successfully on commit
-`c1db4909ab2b8042a56d4ffbc732ce90f2c04a36`: 279 tests passed, zero failed;
+The latest full regression run is GitHub Actions #446 (workflow run ID
+53196228638) on commit
+`76cc39a69a1a82351b8c097e0778fdee2ca65c4f`: 298 tests passed, zero failed;
 the production build passed; and the versioned source/production bundle
 archive was packaged and uploaded successfully.
 
-The Cloudflare non-production branch preview for the orchestrated
-snapshot-to-import preparation source completed successfully (build UUID
-`224c4b90-36d0-4376-ab2c-9ac90c2bf8fa`). The latest documentation-only branch
-head also completed successfully (build UUID
-`9e6d9a25-c03f-4254-98b2-b0fd397768e1`). Preview URL:
+The latest application modules covered by this run include:
+- canonical reference snapshot measurement and manifest/freshness/checksum
+  gating;
+- schema-aware, fail-closed item/NPC import planning;
+- the composed snapshot-to-import preparation path;
+- OpenRS2 cache metadata validation and revision selection; and
+- an OpenRS2-specific import wrapper that verifies the decoder output
+  revision matches the selected complete cache and requires an explicit
+  decoder-completion result for all required dataset families.
+
+The Cloudflare non-production branch preview for the OpenRS2 import wrapper
+code completed successfully (build UUID
+`fa2b4185-cd23-4ac2-a984-499641379d6a`). It was built from commit
+`3f38173cd1839a1efcae8257a41ec6dbe7d40695`, which contains the same
+application code; the following commit `76cc39a` added the final regression
+tests. Preview URL:
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-The non-production branch trigger builds non-main branches with
-`npm run build` and `wrangler versions upload`; the preview remains separate
-from the stable test Worker and does not prove live API or D1 routes are
-healthy.
+The branch trigger builds non-main branches with `npm run build` and
+`wrangler versions upload`; this is a non-production branch preview, not the
+stable test Worker, and it does not prove live API or D1 routes are healthy.
 
 The successful GitHub build still reports existing frontend/tooling warnings:
 - esbuild reports a CSS syntax warning for a literal escaped newline before a
@@ -355,26 +365,37 @@ and that the optional R2 destination cannot currently be used because R2 is
 not enabled in the Cloudflare account. No storage product was enabled.
 
 The current reference-data pre-import path is composed of:
+- `src/openrs2-cache.js`: validates OpenRS2's live English OSRS cache
+  metadata, complete disk store, valid-index/group counts, build number and
+  real UTC timestamp. It selects the highest eligible game build, then archive
+  ID; archive ID alone is not used to choose a revision.
+- `src/openrs2-reference-import.js`: ties the selected cache revision to the
+  decoder output's revision ID/build, requires the decoder to explicitly
+  report completion of all required families, and then calls the generic
+  snapshot-to-import preparation path.
 - `src/reference-snapshot-measure.js`: deterministic canonical JSON
   measurements (sorted object keys, preserved array order, SHA-256 and byte
   length), with rejection of unsupported JSON shapes.
-- `src/reference-snapshot-gate.js`: completeness, source revision, canonical
+- `src/reference-snapshot-gate.js`: source revision, completeness, canonical
   UTC timestamp/freshness, measured record-count and checksum parity checks.
 - `src/reference-import-plan.js`: exact migration-column mapping for
   `osrs_items`/`osrs_npcs`, requiring read-only schema introspection;
   whole-snapshot rejection on schema drift, bad records, alias conflicts or
-  duplicate IDs; canonical raw-data retention; no guessed GE limits or
-  collapsed item relationships; deterministic batches capped at 100 rows.
+  duplicate IDs; canonical raw-data retention; unknown values stay unknown;
+  deterministic batches capped at 100 rows.
 - `src/reference-import-prepare.js`: measures the supplied arrays itself,
-  builds the manifest, requires the upstream caller's `sourceComplete: true`,
-  runs the snapshot gate and only then builds the selected import plan. The
-  selected dataset must also be in the declared required family list.
+  creates the manifest, runs the snapshot gate and only then builds the
+  selected import plan. The selected dataset must be in the declared required
+  family list.
 
-These are standalone, write-free helpers. They do not prove that the upstream
-source's completeness flag is truthful, connect to D1, generate SQL or write
-records. The importer must still derive source completeness from upstream
-metadata and complete relationship/coverage checks and a reviewed dry-run
-before any D1 write.
+OpenRS2 cache completeness and decoder-output completeness are separate.
+OpenRS2 metadata proves the archive upload is complete, not that our decoder
+has emitted every requested data family. The internal decoder adapter must
+set its completion result only after all required outputs are fully decoded
+and emitted for the exact selected revision. These remain standalone,
+write-free helpers: they do not download/decode the cache, connect to D1,
+generate SQL or write records. The importer must still validate relationships,
+coverage and a reviewed dry-run before any D1 write.
 
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
