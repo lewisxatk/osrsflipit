@@ -1,0 +1,136 @@
+/**
+ * OSRS Wiki Prices API volume adapter.
+ *
+ * /latest is the instant-price feed (high/low + transaction timestamps).
+ * /1h is the aggregate feed (average prices + traded volume).
+ * Keep the feeds separate and join by item ID; never infer volume from /latest.
+ */
+
+const finitePositive = value => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : null;
+};
+
+const finiteNonNegative = value => {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+};
+
+function keyedData(payload) {
+  const data = payload?.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  return data;
+}
+
+/**
+ * Join a /latest response with a /1h response by item ID.
+ * Missing volume remains null (unknown), not zero (no trades).
+ */
+export function joinLatestWithHourlyVolume(latestPayload, hourlyPayload) {
+  const latest = keyedData(latestPayload);
+  const hourly = keyedData(hourlyPayload);
+  const hourlyTimestamp = finiteNonNegative(hourlyPayload?.timestamp);
+  const itemIds = new Set([...Object.keys(latest), ...Object.keys(hourly)]);
+  const result = {};
+
+  for (const rawId of itemIds) {
+    const id = Number(rawId);
+    if (!Number.isSafeInteger(id) || id <= 0) continue;
+
+    const instant = latest[rawId] || {};
+    const aggregate = hourly[rawId] || {};
+    const highVolume = finiteNonNegative(aggregate.highPriceVolume);
+    const lowVolume = finiteNonNegative(aggregate.lowPriceVolume);
+    const volumeKnown = highVolume !== null || lowVolume !== null;
+
+    result[String(id)] = {
+      id,
+      high: finitePositive(instant.high),
+      highTime: finiteNonNegative(instant.highTime),
+      low: finitePositive(instant.low),
+      lowTime: finiteNonNegative(instant.lowTime),
+      avgHighPrice: finitePositive(aggregate.avgHighPrice),
+      avgLowPrice: finitePositive(aggregate.avgLowPrice),
+      highPriceVolume: highVolume,
+      lowPriceVolume: lowVolume,
+      totalVolume: volumeKnown ? (highVolume || 0) + (lowVolume || 0) : null,
+      volumeKnown,
+      volumeTimestamp: hourlyTimestamp,
+    };
+  }
+
+  return result;
+}
+
+/**
+ * Produce quality metadata before allowing volume-dependent scoring/signals.
+ * Coverage is measured against the latest-price item set, not the union.
+ */
+export function assessVolumeCoverage(latestPayload, hourlyPayload, options = {}) {
+  const minimumCoverage = Number.isFinite(options.minimumCoverage)
+    ? Math.max(0, Math.min(1, options.minimumCoverage))
+    : 0.05;
+  const minimumItems = Number.isSafeInteger(options.minimumItems)
+    ? Math.max(1, options.minimumItems)
+    : 100;
+
+  const latest = keyedData(latestPayload);
+  const hourly = keyedData(hourlyPayload);
+  const latestIds = Object.keys(latest);
+  const known = latestIds.filter(id => {
+    const row = hourly[id];
+    return row && (
+      finiteNonNegative(row.highPriceVolume) !== null ||
+      finiteNonNegative(row.lowPriceVolume) !== null
+    );
+  }).length;
+  const denominator = latestIds.length;
+  const coverage = denominator ? known / denominator : 0;
+
+  return {
+    latestItems: denominator,
+    volumeItems: known,
+    coverage,
+    minimumCoverage,
+    minimumItems,
+    reliable: denominator > 0 && known >= minimumItems && coverage >= minimumCoverage,
+  };
+}
+
+/**
+ * Convert the current /1h aggregate into compact history rows.
+ * API timestamps are Unix seconds; D1 captured_at uses milliseconds.
+ * Rows with no usable average price or known volume are omitted.
+ */
+export function buildHourlyHistoryRows(hourlyPayload, mapping = {}) {
+  const data = keyedData(hourlyPayload);
+  const timestampSeconds = finiteNonNegative(hourlyPayload?.timestamp);
+  if (timestampSeconds === null) return [];
+
+  const capturedAt = Math.trunc(timestampSeconds * 1000);
+  const localHour = new Date(capturedAt).getUTCHours();
+
+  return Object.entries(data).flatMap(([rawId, aggregate]) => {
+    const itemId = Number(rawId);
+    if (!Number.isSafeInteger(itemId) || itemId <= 0) return [];
+
+    const low = finitePositive(aggregate?.avgLowPrice);
+    const high = finitePositive(aggregate?.avgHighPrice);
+    const highVolume = finiteNonNegative(aggregate?.highPriceVolume);
+    const lowVolume = finiteNonNegative(aggregate?.lowPriceVolume);
+    const volumeKnown = highVolume !== null || lowVolume !== null;
+    const price = low ?? high;
+
+    if (price === null || !volumeKnown) return [];
+
+    return [{
+      capturedAt,
+      itemId,
+      price: Math.round(price),
+      volume: (highVolume || 0) + (lowVolume || 0),
+      localHour,
+      source: 'osrs-wiki-1h',
+      name: mapping[itemId]?.name || mapping[String(itemId)]?.name || null,
+    }];
+  });
+}
