@@ -56,13 +56,6 @@ export function evaluateMarketCrashCandidate(observations, options = {}) {
     throw new RangeError('minimumVolumeMultiple must be greater than 1.');
   }
 
-  if (observations.length < minimumObservations) {
-    return fail('insufficient_observations', {
-      observations: observations.length,
-      minimumObservations,
-    });
-  }
-
   const rows = observations.map((row, index) => {
     if (!row || typeof row !== 'object') {
       throw new TypeError(`Observation ${index} must be an object.`);
@@ -88,6 +81,13 @@ export function evaluateMarketCrashCandidate(observations, options = {}) {
       volume,
     };
   });
+
+  if (rows.length < minimumObservations) {
+    return fail('insufficient_observations', {
+      observations: rows.length,
+      minimumObservations,
+    });
+  }
 
   for (let index = 1; index < rows.length; index += 1) {
     if (rows[index].capturedAt <= rows[index - 1].capturedAt) {
