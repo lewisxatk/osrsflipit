@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: openrs2-reference-snapshot
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   decode:
