@@ -8,4 +8,4 @@ const decoderPath = resolve(serverDir, 'src/decode.ts');
 const source = await readFile(decoderPath, 'utf8');
 const patched = patchOptionalOpenRs2GameValGroups(source);
 await writeFile(decoderPath, patched, 'utf8');
-console.log('Applied six version-checked optional GameVal fallbacks to the pinned upstream decoder.');
+console.log('Applied four version-checked compatibility replacements: optional entity-name maps plus a core-only item/NPC decode return.');
