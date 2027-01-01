@@ -59,7 +59,12 @@ test('rejects snapshots that are not explicitly marked complete', () => {
 });
 
 test('rejects missing, malformed or timezone-free generation timestamps', () => {
-  for (const generatedAt of [undefined, '2027-01-01', 'not-a-date']) {
+  for (const generatedAt of [
+    undefined,
+    '2027-01-01',
+    '2027-02-30T12:00:00.000Z',
+    'not-a-date',
+  ]) {
     const bad = manifest();
     bad.generatedAt = generatedAt;
     const result = evaluate({ manifest: bad });
