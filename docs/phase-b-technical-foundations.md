@@ -266,30 +266,22 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest full application-code and regression run is GitHub Actions #439
-(workflow run ID 53195315541), on commit
-`02bd34a898308eab182e5d92b84f73b36084e600`: 279 tests passed, zero failed;
+The latest full validation run #440 (workflow run ID 53195512988) completed
+successfully on commit
+`c1db4909ab2b8042a56d4ffbc732ce90f2c04a36`: 279 tests passed, zero failed;
 the production build passed; and the versioned source/production bundle
-archive was packaged and uploaded successfully. This run includes:
-- canonical reference-data measurement and manifest checksum/freshness gates;
-- schema-aware, fail-closed item/NPC import planning;
-- `src/reference-import-prepare.js`, which measures the exact dataset arrays,
-  creates the manifest, requires the upstream completeness flag, runs the
-  snapshot gate and only then builds the review-only import plan.
+archive was packaged and uploaded successfully.
 
-The import-preparation source was last changed in commit
-`36f52a8853c669382ec445089d00341b293ebb8c`; subsequent commits corrected a
-test expectation and updated documentation. The Cloudflare non-production
-branch preview for the source containing the orchestrated preparation path
-completed successfully (build UUID
-`224c4b90-36d0-4376-ab2c-9ac90c2bf8fa`). Preview URL:
+The Cloudflare non-production branch preview for the orchestrated
+snapshot-to-import preparation source completed successfully (build UUID
+`224c4b90-36d0-4376-ab2c-9ac90c2bf8fa`). The latest documentation-only branch
+head also completed successfully (build UUID
+`9e6d9a25-c03f-4254-98b2-b0fd397768e1`). Preview URL:
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-The newer documentation-only head
-`02bd34a898308eab182e5d92b84f73b36084e600` has a separate branch build
-running/queued at this checkpoint (build UUID
-`02b2a1bd-2e2d-462d-84ec-7b44dc33efdb`). These are non-production branch
-previews, not the stable test Worker, and do not prove live API or D1 routes
-are healthy.
+The non-production branch trigger builds non-main branches with
+`npm run build` and `wrangler versions upload`; the preview remains separate
+from the stable test Worker and does not prove live API or D1 routes are
+healthy.
 
 The successful GitHub build still reports existing frontend/tooling warnings:
 - esbuild reports a CSS syntax warning for a literal escaped newline before a
@@ -353,7 +345,7 @@ before any D1 write.
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
 admin-auth smoke test has been completed. No sync endpoint was invoked and no
-D1 writes were made during the source review or import-preparation work.
+D1 writes were made during the source-review or import-preparation work.
 
 ## Phase B acceptance status
 
