@@ -160,3 +160,38 @@ problem, not simply a missing retry primitive.
 
 No remote migration, test database reset, stable test deployment, production
 deployment or production merge is implied by the presence of these modules.
+
+
+## Latest verification checkpoint — 1 January 2027
+
+The latest GitHub Actions run on the current PR head completed successfully:
+210 tests passed, zero failed; production build passed; source and production
+site archives were packaged and uploaded (run #399).
+
+A fresh read-only test D1 audit reconfirmed:
+- `d1_writer_config` is `softLimit: 25000`, `mappingChunk: 100`,
+  `marketSyncMs: 900000`.
+- `market_current` has 150 rows and zero rows with non-zero high/low volume.
+- `market_price_history`, `market_events`, and `market_hourly_stats`
+  each have zero rows.
+- The migration ledger table is still absent.
+- `PRAGMA quick_check` returns `ok`; `PRAGMA foreign_key_check` returns
+  no violations.
+- One of six reference-data sources (prices) is marked healthy; the other five
+  remain in error. Current counts include 4,684 items, 88 monster-detail
+  records, 2,223 item-detail records, zero `osrs_monsters`, and zero
+  `osrs_prayers`.
+
+The stable test website and its API routes could not be fetched by the available
+browser environment during this verification attempt. Therefore no live HTTP,
+UI, or authentication smoke test is claimed. No sync endpoint was invoked.
+
+## Phase B acceptance status
+
+The pure data-quality and resilience modules are implemented and CI-verified.
+The phase is **not complete for deployment** until the live Worker integration,
+admin-secret handling, public sync authorization, reference-data recovery,
+migration-ledger reconciliation, and stable test-environment smoke tests have
+been completed. These are blocked on a narrowly scoped Worker change; the
+current GitHub edit path replaces the entire monolithic Worker file, and no
+safe partial-edit mechanism was available in this pass.
