@@ -114,16 +114,17 @@ export function mergeReferenceImportRows({
     const incomingData = parseDataJson(incoming.data_json, 'incoming', id, errors);
     const existingData = parseDataJson(existing.data_json, 'existing', id, errors);
 
-    if (dataset === 'npcs' && hasExplicitNoCombatLevel(incoming, incomingData)) {
+    const explicitNoCombatLevel = dataset === 'npcs' &&
+      hasExplicitNoCombatLevel(incoming, incomingData);
+    if (explicitNoCombatLevel) {
       // Cache combatLevel=-1 explicitly means the NPC has no combat level;
       // do not preserve a stale numeric value from an older source.
       merged.combat_level = null;
-    } else {
-      for (const field of target.preserveWhenIncomingNull) {
-        if (incoming[field] === null && existing[field] !== null && existing[field] !== undefined) {
-          merged[field] = existing[field];
-          preservedFieldCounts[field] += 1;
-        }
+    }
+    for (const field of target.preserveWhenIncomingNull) {
+      if (incoming[field] === null && existing[field] !== null && existing[field] !== undefined) {
+        merged[field] = existing[field];
+        preservedFieldCounts[field] += 1;
       }
     }
 
