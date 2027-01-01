@@ -171,22 +171,22 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest code-bearing commit,
-`6fa413cb257599c8508d8ab533050c54b471f986`, completed GitHub Actions run
-#401 (workflow run ID 53161537045): 210 tests passed, zero failed; the
+The latest PR head,
+`171735f75e3b4b70cd6cfa707ee9f8ae6f1f17ca`, completed GitHub Actions run
+#404 (workflow run ID 53163038674): 210 tests passed, zero failed; the
 production build passed; and versioned source and production-site archives
-were packaged and uploaded. All job steps completed successfully.
+were packaged and uploaded. All job steps completed successfully. The
+application-code change set remains isolated to the earlier code-bearing
+commit `6fa413cb257599c8508d8ab533050c54b471f986`; the intervening commits
+only refreshed the verification documentation.
 
-The later PR head update `1388b50f4dda88c74e0950c2479fbe37be0b2ae4` changed
-only this documentation file; no application source, migration, or test file
-changed. No additional Actions run was listed for that documentation-only
-commit at the time of this checkpoint.
-
-Cloudflare's Git integration reported a successful deployment for commit
-`6fa413cb257599c8508d8ab533050c54b471f986` and exposed a branch preview at
+Cloudflare's build for the latest PR head also completed successfully
+(build UUID `4a3b69dc-f22d-4975-afb6-7cd497b4cd49`, outcome `success`). Its
+trigger is named `Deploy non-production branches`, excludes `main`, and
+uses `wrangler versions upload`. It produced the branch preview at
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-This is a branch preview, not proof that the stable test Worker has been
-updated or that live D1 routes are healthy.
+This is a non-production branch preview, not the stable test Worker and not a
+production deployment; it does not prove that live D1 routes are healthy.
 
 A fresh read-only test D1 audit reconfirmed:
 - `d1_writer_config` is `softLimit: 25000`, `mappingChunk: 100`,
