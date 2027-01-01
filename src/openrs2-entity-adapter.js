@@ -19,13 +19,17 @@ function blocked(reasons) {
   };
 }
 
+function compareText(left, right) {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function canonicalRelationships(relationships) {
   return relationships
     .slice()
     .sort((left, right) =>
-      left.relation.localeCompare(right.relation) ||
+      compareText(left.relation, right.relation) ||
       left.id - right.id ||
-      canonicalizeReferenceJson(left).localeCompare(canonicalizeReferenceJson(right))
+      compareText(canonicalizeReferenceJson(left), canonicalizeReferenceJson(right))
     );
 }
 
@@ -118,6 +122,14 @@ export function adaptOpenRs2EntitiesForReferenceImport({ entities, relations } =
       }));
       return;
     }
+    if (!sourceEntities.has(relation.type + ':' + relation.to)) {
+      reasons.push(issue('relation_target_missing', {
+        index,
+        type: relation.type,
+        to: relation.to,
+      }));
+      return;
+    }
 
     const normalized = relation.condition === undefined
       ? { relation: relation.relation, id: relation.to }
@@ -139,10 +151,10 @@ export function adaptOpenRs2EntitiesForReferenceImport({ entities, relations } =
   if (reasons.length > 0) return blocked(reasons);
 
   const adapt = entry => ({
+    ...entry.data,
     id: entry.id,
     name: entry.name,
     kind: entry.kind,
-    ...entry.data,
     source: {
       type: entry.type,
       id: entry.id,
