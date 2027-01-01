@@ -165,26 +165,37 @@ deployment or production merge is implied by the presence of these modules.
 ## Latest verification checkpoint — 1 January 2027
 
 The latest GitHub Actions run on the current PR head completed successfully:
-210 tests passed, zero failed; production build passed; source and production
-site archives were packaged and uploaded (run #399).
+210 tests passed, zero failed; the production build passed; and versioned
+source and production-site archives were packaged and uploaded (run #401,
+workflow run ID 53161537045). All job steps completed successfully.
+
+Cloudflare's Git integration reported a successful deployment for commit
+`6fa413cb257599c8508d8ab533050c54b471f986` and exposed a branch preview at
+`https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
+This is a branch preview, not proof that the stable test Worker has been
+updated or that live D1 routes are healthy.
 
 A fresh read-only test D1 audit reconfirmed:
 - `d1_writer_config` is `softLimit: 25000`, `mappingChunk: 100`,
   `marketSyncMs: 900000`.
-- `market_current` has 150 rows and zero rows with non-zero high/low volume.
+- `market_current` has 150 rows; none have non-zero high/low volume. Neither
+  volume column is NULL in these rows, so the stored values are zero rather
+  than missing.
 - `market_price_history`, `market_events`, and `market_hourly_stats`
   each have zero rows.
 - All 35 application tables and all 18 indexes declared by migrations 0001–0006 are present, but the `d1_migrations` ledger table is still absent. Object-name parity is a strong consistency check, not sufficient proof of identical column definitions or migration execution order; no ledger entries were fabricated.
-- `PRAGMA quick_check` returns `ok`; `PRAGMA foreign_key_check` returns
-  no violations.
-- One of six reference-data sources (prices) is marked healthy; the other five
-  remain in error. Current counts include 4,684 items, 88 monster-detail
-  records, 2,223 item-detail records, zero `osrs_monsters`, and zero
-  `osrs_prayers`.
+- The previous read-only integrity check returned `ok` for
+  `PRAGMA quick_check`; `PRAGMA foreign_key_check` returned no violations.
+- One of six reference-data sources (prices) remains marked healthy; the other
+  five remain in error. The current source errors include upstream HTTP 502
+  responses, a failed Wiki content batch, and a Worker subrequest-limit error
+  for the OSRSBox prayer source. The `osrs_monsters` and `osrs_prayers`
+  tables remain empty.
 
-The stable test website and its API routes could not be fetched by the available
-browser environment during this verification attempt. Therefore no live HTTP,
-UI, or authentication smoke test is claimed. No sync endpoint was invoked.
+The stable test URL and the generated branch-preview URLs could not be fetched
+from the available browser/network environment. Therefore no live HTTP, UI,
+or authentication smoke test is claimed. No sync endpoint was invoked and no
+additional D1 writes were made during this checkpoint.
 
 ## Phase B acceptance status
 
