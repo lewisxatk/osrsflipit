@@ -133,7 +133,8 @@ function normalizeItem(record, updatedAt) {
     high_alch: getInteger(record, 'high_alch', ['high_alch', 'highAlch', 'highalch'], errors),
     ge_limit: getInteger(record, 'ge_limit', ['ge_limit', 'geLimit', 'buy_limit'], errors),
     stackable: getBoolean(record, 'stackable', ['stackable'], errors),
-    noted: getBoolean(record, 'noted', ['noted'], errors),
+    noted: getBoolean(record, 'noted', ['noted'], errors) ??
+      (record.kind === 'noted' ? 1 : record.kind === 'item' ? 0 : null),
     // Do not collapse linked_id_item / linked_id_noted / placeholder IDs into
     // one ambiguous relationship. Preserve all source relationships in data_json.
     linked_id: getInteger(record, 'linked_id', ['linked_id'], errors),
@@ -178,11 +179,11 @@ function normalizeNpc(record, updatedAt) {
     name: getText(record, 'name', ['name'], errors),
     combat_level: getInteger(record, 'combat_level', ['combat_level', 'combatLevel'], errors),
     hitpoints: getInteger(record, 'hitpoints', ['hitpoints', 'hitPoints'], errors),
-    attack_level: getInteger(record, 'attack_level', ['attack_level', 'attackLevel'], errors),
-    strength_level: getInteger(record, 'strength_level', ['strength_level', 'strengthLevel'], errors),
-    defence_level: getInteger(record, 'defence_level', ['defence_level', 'defenceLevel'], errors),
-    ranged_level: getInteger(record, 'ranged_level', ['ranged_level', 'rangedLevel'], errors),
-    magic_level: getInteger(record, 'magic_level', ['magic_level', 'magicLevel'], errors),
+    attack_level: getInteger(record, 'attack_level', ['attack_level', 'attackLevel', 'attack'], errors),
+    strength_level: getInteger(record, 'strength_level', ['strength_level', 'strengthLevel', 'strength'], errors),
+    defence_level: getInteger(record, 'defence_level', ['defence_level', 'defenceLevel', 'defence'], errors),
+    ranged_level: getInteger(record, 'ranged_level', ['ranged_level', 'rangedLevel', 'ranged'], errors),
+    magic_level: getInteger(record, 'magic_level', ['magic_level', 'magicLevel', 'magic'], errors),
     attributes_json: attributesJson,
     data_json: dataJson,
     updated_at: updatedAt,
