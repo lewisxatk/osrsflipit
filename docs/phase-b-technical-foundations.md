@@ -88,21 +88,27 @@ caller cancellation, and sibling-feed cancellation.
 
 `src/reference-snapshot-gate.js` is a pure, fail-closed acceptance check for
 future reference-data imports. The caller must declare its required dataset
-families and an explicit maximum snapshot age. The gate requires:
+families, supply measurements computed from the actual canonical payloads,
+and set an explicit maximum snapshot age. The gate requires:
 - a named source and non-empty source revision;
 - an explicit `complete: true` marker;
 - a canonical UTC generation timestamp within the caller's freshness window
   (with a small, configured allowance for clock skew);
-- a positive, safe-integer record count and SHA-256 checksum for every
-  required dataset; and
+- a positive, safe-integer record count and SHA-256 checksum in the manifest
+  for every required dataset;
+- measured record counts and SHA-256 digests for the actual payloads, matching
+  the manifest exactly; and
 - valid optional byte-size metadata when supplied.
 
-The helper returns structured rejection reasons. It does not fetch data, write
-to D1, infer whether a source is trustworthy, or grant import permission by
-itself. The import caller must still validate record schemas, cross-dataset
-relationships, expected coverage and a dry-run diff before any write. Tests
-cover stale/future/invalid dates, incomplete snapshots, missing datasets,
-empty counts, invalid digests and invalid gate configuration.
+The helper validates digest format and compares the caller-supplied measured
+digest to the manifest; the caller is responsible for computing that digest
+from the actual canonical payload. It does not fetch data, write to D1, infer
+whether a source is trustworthy, or grant import permission by itself. The
+import caller must still validate record schemas, cross-dataset relationships,
+expected coverage and a dry-run diff before any write. Tests cover stale,
+future, impossible and malformed dates, incomplete snapshots, missing
+datasets/measurements, empty counts, count and digest mismatches, invalid
+digests and invalid gate configuration.
 
 `src/market-crash-candidate.js` adds a conservative, pure candidate gate for
 historical price-drop analysis. It requires a minimum observation count and
