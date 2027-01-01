@@ -28,7 +28,8 @@ export function buildOpenRs2SnapshotReport({
   }
   if (!isRecord(databaseMeta) ||
       databaseMeta.cacheId !== String(selection.revision.id) ||
-      databaseMeta.build !== String(selection.revision.build)) {
+      databaseMeta.build !== String(selection.revision.build) ||
+      databaseMeta.schema !== '6') {
     return blocked('decoder_revision', [{
       code: 'decoded_revision_mismatch',
       expected: selection.revision,
