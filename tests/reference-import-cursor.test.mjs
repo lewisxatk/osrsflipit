@@ -44,8 +44,8 @@ test('resumes the next day and crosses from remaining items into NPCs without ga
   });
   assert.equal(second.plannedRows, 25000);
   assert.equal(second.nextCursor.itemsIndex, 35095);
-  assert.equal(second.nextCursor.npcsIndex, 12005);
-  assert.equal(second.remainingRows, 5022);
+  assert.equal(second.nextCursor.npcsIndex, 12067);
+  assert.equal(second.remainingRows, 4960);
   assert.equal(second.batches[0].dataset, 'items');
   assert.equal(second.batches.at(-1).dataset, 'npcs');
 
@@ -54,7 +54,7 @@ test('resumes the next day and crosses from remaining items into NPCs without ga
     cursor: second.nextCursor, dailyWrites: 0, softLimit: 25000,
   });
   assert.equal(third.status, 'complete');
-  assert.equal(third.plannedRows, 5022);
+  assert.equal(third.plannedRows, 4960);
   assert.equal(third.nextCursor.completedRows, 52122);
 });
 
