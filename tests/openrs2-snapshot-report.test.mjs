@@ -15,7 +15,7 @@ const entities = () => [
 ];
 const relations = () => [{ type: 'item', from: 4151, relation: 'noted_form', to: 4152 }];
 const base = (overrides = {}) => ({
-  selection: selection(), databaseMeta: { cacheId: '2807', build: '243' },
+  selection: selection(), databaseMeta: { cacheId: '2807', build: '243', schema: '6' },
   integrityCheck: 'ok', foreignKeyViolations: [], entities: entities(),
   relations: relations(), decoderExitCode: 0, upstreamCommit: 'a'.repeat(40), ...overrides,
 });
