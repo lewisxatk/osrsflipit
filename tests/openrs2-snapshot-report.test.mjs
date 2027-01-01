@@ -17,7 +17,8 @@ const relations = () => [{ type: 'item', from: 4151, relation: 'noted_form', to:
 const base = (overrides = {}) => ({
   selection: selection(), databaseMeta: { cacheId: '2807', build: '243', schema: '6' },
   integrityCheck: 'ok', foreignKeyViolations: [], entities: entities(),
-  relations: relations(), decoderExitCode: 0, upstreamCommit: 'a'.repeat(40), ...overrides,
+  relations: relations(), decoderExitCode: 0, upstreamCommit: 'a'.repeat(40),
+  nowMs: Date.parse('2027-01-01T12:00:00.000Z'), ...overrides,
 });
 
 test('creates a metadata-only report for a complete, revision-matched decode', () => {
@@ -37,6 +38,25 @@ test('creates a metadata-only report for a complete, revision-matched decode', (
   assert.equal(result.report.rawDataPublished, false);
   assert.equal(Object.hasOwn(result.report, 'items'), false);
 });
+test('blocks a cache snapshot older than the 30-day freshness window', () => {
+  const result = buildOpenRs2SnapshotReport(base({
+    nowMs: Date.parse('2027-02-01T12:00:00.000Z'),
+    maxSourceAgeMs: 30 * 24 * 60 * 60 * 1000,
+  }));
+  assert.equal(result.accepted, false);
+  assert.equal(result.stage, 'source_freshness');
+  assert.ok(result.reasons.some(reason => reason.code === 'source_snapshot_stale'));
+});
+
+test('blocks a cache timestamp too far in the future', () => {
+  const result = buildOpenRs2SnapshotReport(base({
+    selection: { ...selection(), generatedAt: '2027-01-02T12:00:00.000Z' },
+  }));
+  assert.equal(result.accepted, false);
+  assert.equal(result.stage, 'source_freshness');
+  assert.ok(result.reasons.some(reason => reason.code === 'source_timestamp_in_future'));
+});
+
 test('blocks a failed decoder process', () => {
   const result = buildOpenRs2SnapshotReport(base({ decoderExitCode: 1 }));
   assert.equal(result.accepted, false);
