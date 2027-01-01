@@ -35,6 +35,12 @@ test('creates a metadata-only report for a complete, revision-matched decode', (
   assert.equal(result.report.counts.excludedSentinelRelations, 0);
   assert.equal(result.report.datasets.items.recordCount, 2);
   assert.match(result.report.datasets.items.sha256, /^[a-f0-9]{64}$/);
+  assert.equal(result.report.importPreflight.schemaSource, 'repository-migration-contract');
+  assert.equal(result.report.importPreflight.liveD1SchemaVerified, false);
+  assert.equal(result.report.importPreflight.datasets.items.accepted, true);
+  assert.equal(result.report.importPreflight.datasets.items.recordCount, 2);
+  assert.equal(result.report.importPreflight.datasets.npcs.accepted, true);
+  assert.equal(result.report.importPreflight.datasets.npcs.recordCount, 1);
   assert.equal(result.report.rawDataPublished, false);
   assert.equal(Object.hasOwn(result.report, 'items'), false);
 });
@@ -80,6 +86,19 @@ test('blocks malformed or dangling cache relationships before measuring data', (
   assert.equal(result.stage, 'entity_adaptation');
   assert.equal(result.report, null);
 });
+test('blocks the snapshot when a dataset fails the migration-schema import preflight', () => {
+  const result = buildOpenRs2SnapshotReport(base({
+    entities: [
+      { type: 'item', id: 4151, name: 'Bad item', kind: 'item', data: { cost: 'not-a-number' } },
+      ...entities().slice(1),
+    ],
+  }));
+  assert.equal(result.accepted, false);
+  assert.equal(result.stage, 'import_preflight');
+  assert.equal(result.report, null);
+  assert.equal(result.reasons[0].dataset, 'items');
+});
+
 test('blocks missing decoder provenance', () => {
   const result = buildOpenRs2SnapshotReport(base({ upstreamCommit: 'main' }));
   assert.equal(result.accepted, false);
