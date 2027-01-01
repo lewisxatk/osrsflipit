@@ -101,7 +101,7 @@ export function measureReferenceDatasets(datasets) {
     throw new TypeError('Reference datasets must be supplied as a plain object.');
   }
 
-  const measurements = {};
+  const measurements = Object.create(null);
   for (const name of Object.keys(datasets).sort()) {
     if (!name.trim()) throw new TypeError('Reference dataset names must not be empty.');
     measurements[name] = measureReferenceDataset(datasets[name]);
