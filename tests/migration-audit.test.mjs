@@ -24,7 +24,7 @@ test('blocks automatic migration replay when ledger is absent but schema is pres
   });
 
   assert.equal(report.status, 'tracking_missing_schema_already_present');
-  assert.equal(report.automaticApplyAllowed, false);
+  assert.equal(report.safeToApplyAutomatically, false);
   assert.equal(report.requiresManualReconciliation, true);
   assert.deepEqual(report.schemaPresentForPending, [
     { migration: '0001_auth', present: ['users'] },
@@ -33,7 +33,7 @@ test('blocks automatic migration replay when ledger is absent but schema is pres
   ]);
 });
 
-test('identifies unapplied files when tracking exists and schema does not conflict', () => {
+test('identifies unrecorded migration files without authorizing automatic DDL', () => {
   const report = auditMigrationState({
     migrationFiles: migrations,
     trackingTableExists: true,
@@ -54,8 +54,8 @@ test('identifies unapplied files when tracking exists and schema does not confli
     '0005_d1_safe_writer',
     '0006_overnight_price_history',
   ]);
-  assert.equal(report.automaticApplyAllowed, true);
-  assert.equal(report.requiresManualReconciliation, false);
+  assert.equal(report.safeToApplyAutomatically, false);
+  assert.equal(report.requiresManualReconciliation, true);
 });
 
 test('flags migrations whose expected schema objects already exist but are unrecorded', () => {
@@ -70,7 +70,7 @@ test('flags migrations whose expected schema objects already exist but are unrec
   });
 
   assert.equal(report.status, 'migration_drift');
-  assert.equal(report.automaticApplyAllowed, false);
+  assert.equal(report.safeToApplyAutomatically, false);
   assert.equal(report.requiresManualReconciliation, true);
 });
 
@@ -81,7 +81,7 @@ test('flags applied ledger entries missing from the current repository', () => {
     appliedMigrationNames: ['0001_auth.sql', '0999_removed.sql'],
   });
   assert.deepEqual(report.unknownAppliedMigrations, ['0999_removed']);
-  assert.equal(report.automaticApplyAllowed, false);
+  assert.equal(report.safeToApplyAutomatically, false);
 });
 
 test('normalizes paths and sql suffixes while preserving duplicate detection', () => {
@@ -91,6 +91,8 @@ test('normalizes paths and sql suffixes while preserving duplicate detection', (
     appliedMigrationNames: ['0001_auth.sql'],
   });
   assert.equal(report.status, 'in_sync');
+  assert.equal(report.safeToApplyAutomatically, false);
+  assert.equal(report.requiresManualReconciliation, false);
   assert.throws(() => auditMigrationState({
     migrationFiles: ['0001_auth.sql', 'migrations/0001_auth.sql'],
     trackingTableExists: false,
