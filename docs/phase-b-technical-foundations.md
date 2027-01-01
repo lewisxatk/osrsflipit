@@ -53,6 +53,10 @@ writes.
 - never retries an aborted request or a non-transient HTTP response;
 - returns the parsed payload, response status and attempt count.
 
+`src/market-volume-fetch.js` uses the retry helper for both `/latest` and
+`/1h` price feed requests. It returns per-feed attempt counts alongside the
+joined snapshot, and still fails closed on malformed or stale hourly data.
+
 `src/ingestion-source-batch.js` composes that helper across independent
 read-only sources with a configurable concurrency ceiling, stable input-order
 results, and explicit required/optional failure reporting. A caller must check
