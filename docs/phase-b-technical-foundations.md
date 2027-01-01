@@ -266,27 +266,30 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest reference-import application code is in
-`src/reference-import-plan.js` (commit
-`919d346b0ed492dc11ce14e43b9401b6d2a36f87`). Its tests, including the
-cache-alias and unknown-GE-limit checks, completed GitHub Actions run #430
-(workflow run ID 53194794881) on commit
-`aa656f5cbfb662e8c11672e0c55e3689ce81c0ac`: 265 tests passed, zero failed;
+The latest full application-code and regression run is GitHub Actions #439
+(workflow run ID 53195315541), on commit
+`02bd34a898308eab182e5d92b84f73b36084e600`: 279 tests passed, zero failed;
 the production build passed; and the versioned source/production bundle
-archive was packaged and uploaded successfully.
+archive was packaged and uploaded successfully. This run includes:
+- canonical reference-data measurement and manifest checksum/freshness gates;
+- schema-aware, fail-closed item/NPC import planning;
+- `src/reference-import-prepare.js`, which measures the exact dataset arrays,
+  creates the manifest, requires the upstream completeness flag, runs the
+  snapshot gate and only then builds the review-only import plan.
 
-The Cloudflare non-production preview for the importer-preflight source code
+The import-preparation source was last changed in commit
+`36f52a8853c669382ec445089d00341b293ebb8c`; subsequent commits corrected a
+test expectation and updated documentation. The Cloudflare non-production
+branch preview for the source containing the orchestrated preparation path
 completed successfully (build UUID
-`6b16c9af-1437-4cad-ac5f-ad6c9367388c`). Its preview URL is
+`224c4b90-36d0-4376-ab2c-9ac90c2bf8fa`). Preview URL:
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-The preview was built from commit
-`51bd9da3037097ede7a86dabe63ce9b846f83610`, which contains the same
-application code and the initial tests; the subsequent
-`aa656f5` commit only corrected a test assertion. Later documentation
-commits do not change the previewed application code. The branch trigger
-builds non-main branches with `npm run build` and
-`wrangler versions upload`; it is not the stable test Worker and does not
-prove live API or D1 routes are healthy.
+The newer documentation-only head
+`02bd34a898308eab182e5d92b84f73b36084e600` has a separate branch build
+running/queued at this checkpoint (build UUID
+`02b2a1bd-2e2d-462d-84ec-7b44dc33efdb`). These are non-production branch
+previews, not the stable test Worker, and do not prove live API or D1 routes
+are healthy.
 
 The successful GitHub build still reports existing frontend/tooling warnings:
 - esbuild reports a CSS syntax warning for a literal escaped newline before a
@@ -325,26 +328,32 @@ alternative, separate Wiki-only enrichment gaps and licensing constraints,
 and that the optional R2 destination cannot currently be used because R2 is
 not enabled in the Cloudflare account. No storage product was enabled.
 
-The reference snapshot pipeline helpers are still standalone:
-- `src/reference-snapshot-measure.js` creates deterministic canonical JSON
+The current reference-data pre-import path is composed of:
+- `src/reference-snapshot-measure.js`: deterministic canonical JSON
   measurements (sorted object keys, preserved array order, SHA-256 and byte
-  length), rejects unsupported JSON shapes, and uses a prototype-safe result
-  map for dataset names.
-- `src/reference-snapshot-gate.js` compares those measured counts and hashes
-  with a complete, fresh, revisioned manifest and the caller's required dataset
-  list. It never fetches or writes data.
-- `src/reference-import-plan.js` maps item/NPC records into the existing
-  `osrs_items` and `osrs_npcs` migration columns after a caller supplies
-  read-only table-column introspection. It blocks whole snapshots on schema
-  drift, invalid records, alias conflicts or duplicate IDs; retains full
-  canonical payloads; preserves missing values as unknown; and creates
-  deterministic batches capped at 100 rows. A ready plan is still review-only:
-  it emits no SQL and performs no D1 writes.
+  length), with rejection of unsupported JSON shapes.
+- `src/reference-snapshot-gate.js`: completeness, source revision, canonical
+  UTC timestamp/freshness, measured record-count and checksum parity checks.
+- `src/reference-import-plan.js`: exact migration-column mapping for
+  `osrs_items`/`osrs_npcs`, requiring read-only schema introspection;
+  whole-snapshot rejection on schema drift, bad records, alias conflicts or
+  duplicate IDs; canonical raw-data retention; no guessed GE limits or
+  collapsed item relationships; deterministic batches capped at 100 rows.
+- `src/reference-import-prepare.js`: measures the supplied arrays itself,
+  builds the manifest, requires the upstream caller's `sourceComplete: true`,
+  runs the snapshot gate and only then builds the selected import plan. The
+  selected dataset must also be in the declared required family list.
+
+These are standalone, write-free helpers. They do not prove that the upstream
+source's completeness flag is truthful, connect to D1, generate SQL or write
+records. The importer must still derive source completeness from upstream
+metadata and complete relationship/coverage checks and a reviewed dry-run
+before any D1 write.
 
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
 admin-auth smoke test has been completed. No sync endpoint was invoked and no
-D1 writes were made during the source-review or reference-import preflight work.
+D1 writes were made during the source review or import-preparation work.
 
 ## Phase B acceptance status
 
