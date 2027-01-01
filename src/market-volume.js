@@ -24,7 +24,8 @@ function keyedData(payload) {
 
 /**
  * Join a /latest response with a /1h response by item ID.
- * Missing volume remains null (unknown), not zero (no trades).
+ * A complete total requires both buy-side and sell-side volume fields.
+ * Missing values remain unknown, not zero (no trades).
  */
 export function joinLatestWithHourlyVolume(latestPayload, hourlyPayload) {
   const latest = keyedData(latestPayload);
@@ -41,7 +42,7 @@ export function joinLatestWithHourlyVolume(latestPayload, hourlyPayload) {
     const aggregate = hourly[rawId] || {};
     const highVolume = finiteNonNegative(aggregate.highPriceVolume);
     const lowVolume = finiteNonNegative(aggregate.lowPriceVolume);
-    const volumeKnown = highVolume !== null || lowVolume !== null;
+    const volumeKnown = highVolume !== null && lowVolume !== null;
 
     result[String(id)] = {
       id,
@@ -53,7 +54,7 @@ export function joinLatestWithHourlyVolume(latestPayload, hourlyPayload) {
       avgLowPrice: finitePositive(aggregate.avgLowPrice),
       highPriceVolume: highVolume,
       lowPriceVolume: lowVolume,
-      totalVolume: volumeKnown ? (highVolume || 0) + (lowVolume || 0) : null,
+      totalVolume: volumeKnown ? highVolume + lowVolume : null,
       volumeKnown,
       volumeTimestamp: hourlyTimestamp,
     };
@@ -64,7 +65,8 @@ export function joinLatestWithHourlyVolume(latestPayload, hourlyPayload) {
 
 /**
  * Produce quality metadata before allowing volume-dependent scoring/signals.
- * Coverage is measured against the latest-price item set, not the union.
+ * Coverage is measured against the latest-price item set, and only complete
+ * high/low volume pairs count as covered.
  */
 export function assessVolumeCoverage(latestPayload, hourlyPayload, options = {}) {
   const minimumCoverage = Number.isFinite(options.minimumCoverage)
@@ -79,10 +81,9 @@ export function assessVolumeCoverage(latestPayload, hourlyPayload, options = {})
   const latestIds = Object.keys(latest);
   const known = latestIds.filter(id => {
     const row = hourly[id];
-    return row && (
-      finiteNonNegative(row.highPriceVolume) !== null ||
-      finiteNonNegative(row.lowPriceVolume) !== null
-    );
+    return row &&
+      finiteNonNegative(row.highPriceVolume) !== null &&
+      finiteNonNegative(row.lowPriceVolume) !== null;
   }).length;
   const denominator = latestIds.length;
   const coverage = denominator ? known / denominator : 0;
@@ -100,7 +101,7 @@ export function assessVolumeCoverage(latestPayload, hourlyPayload, options = {})
 /**
  * Convert the current /1h aggregate into compact history rows.
  * API timestamps are Unix seconds; D1 captured_at uses milliseconds.
- * Rows with no usable average price or known volume are omitted.
+ * Rows with incomplete volume pairs or unusable prices are omitted.
  */
 export function buildHourlyHistoryRows(hourlyPayload, mapping = {}) {
   const data = keyedData(hourlyPayload);
@@ -123,16 +124,16 @@ export function buildHourlyHistoryRows(hourlyPayload, mapping = {}) {
     const high = finitePositive(aggregate?.avgHighPrice);
     const highVolume = finiteNonNegative(aggregate?.highPriceVolume);
     const lowVolume = finiteNonNegative(aggregate?.lowPriceVolume);
-    const volumeKnown = highVolume !== null || lowVolume !== null;
+    const completeVolume = highVolume !== null && lowVolume !== null;
     const price = low ?? high;
 
-    if (price === null || !volumeKnown) return [];
+    if (price === null || !completeVolume) return [];
 
     return [{
       capturedAt,
       itemId,
       price: Math.round(price),
-      volume: (highVolume || 0) + (lowVolume || 0),
+      volume: highVolume + lowVolume,
       localHour,
       source: 'osrs-wiki-1h',
       name: mapping[itemId]?.name || mapping[String(itemId)]?.name || null,
