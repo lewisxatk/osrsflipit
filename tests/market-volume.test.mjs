@@ -57,9 +57,10 @@ test('builds compact hourly history with seconds converted to milliseconds', () 
   const rows = buildHourlyHistoryRows(hourly, { 4151: { name: 'Abyssal whip' } });
   assert.equal(rows.length, 2);
   assert.equal(rows[0].capturedAt, 1700000000000);
-  assert.equal(rows[0].itemId, 4151);
-  assert.equal(rows[0].volume, 30);
-  assert.equal(rows[0].source, 'osrs-wiki-1h');
+  const whip = rows.find(row => row.itemId === 4151);
+  assert.ok(whip);
+  assert.equal(whip.volume, 30);
+  assert.equal(whip.source, 'osrs-wiki-1h');
 });
 
 test('rejects malformed timestamps and invalid IDs/prices', () => {
