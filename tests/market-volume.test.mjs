@@ -45,6 +45,19 @@ test('does not treat a partial high/low volume pair as a complete total', () => 
   assert.equal(joined['1127'].volumeKnown, false);
 });
 
+test('does not coerce null, blank or boolean volume values into zero', () => {
+  const payload = { timestamp: hourly.timestamp, data: {
+    '4151': { highPriceVolume: null, lowPriceVolume: 0 },
+    '995': { highPriceVolume: '', lowPriceVolume: 0 },
+    '1127': { highPriceVolume: false, lowPriceVolume: 0 },
+  } };
+  const joined = joinLatestWithHourlyVolume(latest, payload);
+  for (const id of ['4151', '995', '1127']) {
+    assert.equal(joined[id].totalVolume, null);
+    assert.equal(joined[id].volumeKnown, false);
+  }
+});
+
 test('preserves genuine zero volume when both sides are present', () => {
   const zero = { timestamp: hourly.timestamp, data: {
     '995': { highPriceVolume: 0, lowPriceVolume: 5 },
@@ -80,8 +93,10 @@ test('builds compact hourly history with seconds converted to milliseconds', () 
   assert.equal(whip.source, 'osrs-wiki-1h');
 });
 
-test('rejects malformed timestamps and invalid IDs/prices', () => {
-  assert.deepEqual(buildHourlyHistoryRows({ data: { '1': { avgLowPrice: 10, lowPriceVolume: 2 } } }), []);
+test('rejects malformed, missing and zero timestamps plus invalid IDs/prices', () => {
+  assert.deepEqual(buildHourlyHistoryRows({ data: { '1': { avgLowPrice: 10, highPriceVolume: 1, lowPriceVolume: 2 } } }), []);
+  assert.deepEqual(buildHourlyHistoryRows({ timestamp: null, data: { '1': { avgLowPrice: 10, highPriceVolume: 1, lowPriceVolume: 2 } } }), []);
+  assert.deepEqual(buildHourlyHistoryRows({ timestamp: 0, data: { '1': { avgLowPrice: 10, highPriceVolume: 1, lowPriceVolume: 2 } } }), []);
   assert.deepEqual(buildHourlyHistoryRows({ timestamp: 10, data: { nope: { avgLowPrice: 10, highPriceVolume: 1, lowPriceVolume: 2 }, '2': { avgLowPrice: 0, highPriceVolume: 1, lowPriceVolume: 2 } } }), []);
 });
 
@@ -92,4 +107,13 @@ test('uses Europe/London hour buckets rather than UTC during British Summer Time
     data: { '4151': { avgLowPrice: 100, highPriceVolume: 1, lowPriceVolume: 2 } },
   });
   assert.equal(rows[0].localHour, 13);
+});
+
+test('formats midnight as hour zero in the Europe/London time zone', () => {
+  const midnightTimestamp = Date.UTC(2023, 0, 2, 0, 0, 0) / 1000;
+  const rows = buildHourlyHistoryRows({
+    timestamp: midnightTimestamp,
+    data: { '4151': { avgLowPrice: 100, highPriceVolume: 1, lowPriceVolume: 2 } },
+  });
+  assert.equal(rows[0].localHour, 0);
 });
