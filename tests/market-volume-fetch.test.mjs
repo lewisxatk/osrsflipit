@@ -120,3 +120,50 @@ test('rejects null hourly timestamps instead of coercing them to zero', async ()
     /no valid timestamp/,
   );
 });
+
+
+test('propagates caller cancellation to both market feeds', async () => {
+  const controller = new AbortController();
+  const requested = [];
+  const pending = fetchMarketSnapshot({
+    now,
+    signal: controller.signal,
+    retry: { maxAttempts: 2 },
+    fetchImpl: async (url, init) => {
+      requested.push(url);
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true });
+      });
+    },
+  });
+
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requested.length, 2);
+  controller.abort();
+  await assert.rejects(pending, error => error.name === 'AbortError');
+  assert.deepEqual(requested.sort(), [
+    'https://prices.runescape.wiki/api/v2/osrs/1h',
+    'https://prices.runescape.wiki/api/v2/osrs/latest',
+  ]);
+});
+
+test('cancels the sibling market feed when either feed fails', async () => {
+  let siblingAborted = false;
+  await assert.rejects(
+    fetchMarketSnapshot({
+      now,
+      retry: { maxAttempts: 1 },
+      fetchImpl: async (url, init) => {
+        if (url.endsWith('/latest')) return response({}, false, 404);
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => {
+            siblingAborted = true;
+            reject(init.signal.reason);
+          }, { once: true });
+        });
+      },
+    }),
+    /HTTP 404/,
+  );
+  assert.equal(siblingAborted, true);
+});

@@ -22,15 +22,41 @@ export async function fetchMarketSnapshot({
   minimumCoverage = 0.05,
   minimumItems = 100,
   retry = {},
+  signal = retry.signal,
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new TypeError('A fetch implementation is required.');
   if (typeof apiBase !== 'string' || apiBase.trim() === '') throw new TypeError('A non-empty API base URL is required.');
 
   const headers = { 'User-Agent': userAgent, Accept: 'application/json' };
-  const [latestResult, hourlyResult] = await Promise.all([
-    fetchJsonWithRetry(`${apiBase}/latest`, { ...retry, fetchImpl, headers: { ...headers, ...(retry.headers || {}) } }),
-    fetchJsonWithRetry(`${apiBase}/1h`, { ...retry, fetchImpl, headers: { ...headers, ...(retry.headers || {}) } }),
-  ]);
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort(signal?.reason);
+  if (signal?.aborted) {
+    abortFromCaller();
+  } else {
+    signal?.addEventListener('abort', abortFromCaller, { once: true });
+  }
+
+  let latestResult;
+  let hourlyResult;
+  const feedOptions = {
+    ...retry,
+    fetchImpl,
+    signal: controller.signal,
+    headers: { ...headers, ...(retry.headers || {}) },
+  };
+
+  try {
+    [latestResult, hourlyResult] = await Promise.all([
+      fetchJsonWithRetry(`${apiBase}/latest`, feedOptions),
+      fetchJsonWithRetry(`${apiBase}/1h`, feedOptions),
+    ]);
+  } catch (error) {
+    // A failed feed invalidates the combined snapshot; stop its sibling fetch.
+    if (!controller.signal.aborted) controller.abort(error);
+    throw error;
+  } finally {
+    signal?.removeEventListener('abort', abortFromCaller);
+  }
 
   const latest = latestResult.data;
   const hourly = hourlyResult.data;
