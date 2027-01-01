@@ -15,23 +15,17 @@ const PATCHES = [
     after: 'object: (await GameVal.all(cache, OBJECT_GAMEVAL_GROUP as GameValID)) ?? new Map(),',
   },
   {
-    label: 'optional sprite GameVal names',
-    before: 'const spriteNames = new Map([...(await GameVal.all(cache, SPRITE_GAMEVAL_GROUP as GameValID))].map(([id, { name }]) => [id, name]));',
-    after: 'const spriteNameEntries = (await GameVal.all(cache, SPRITE_GAMEVAL_GROUP as GameValID)) ?? new Map();\n  const spriteNames = new Map([...spriteNameEntries].map(([id, { name }]) => [id, name]));',
-  },
-  {
-    label: 'optional DB table GameVal names',
-    before: '      await GameVal.all(cache, DBTABLE_GAMEVAL_GROUP as GameValID),',
-    after: '      (await GameVal.all(cache, DBTABLE_GAMEVAL_GROUP as GameValID)) ?? new Map(),',
-  },
-  {
-    label: 'optional DB row GameVal names',
-    before: '      await GameVal.all(cache, DBROW_GAMEVAL_GROUP as GameValID),',
-    after: '      (await GameVal.all(cache, DBROW_GAMEVAL_GROUP as GameValID)) ?? new Map(),',
+    label: 'skip unrelated tables, sprites and map decoding',
+    before: '  const decoded = buildEntities(items, await NPC.all(cache), await Obj.all(cache), names);',
+    after: '  const decoded = buildEntities(items, await NPC.all(cache), await Obj.all(cache), names);\n  return { ...decoded, tables: EMPTY_TABLES };',
   },
 ];
 
-/** Apply narrow, version-checked fallbacks for optional GameVal name groups. */
+/**
+ * Apply narrow, version-checked compatibility changes to the pinned upstream
+ * decoder. This pipeline needs item/NPC entities and their relationships,
+ * not the unrelated sprite, DB-table, guide or map datasets.
+ */
 export function patchOptionalOpenRs2GameValGroups(source) {
   if (typeof source !== 'string') throw new TypeError('Decoder source must be text.');
   let patched = source;
