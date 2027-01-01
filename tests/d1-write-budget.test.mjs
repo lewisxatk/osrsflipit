@@ -73,7 +73,10 @@ test('fails closed when accounting inputs are unknown or invalid', () => {
 });
 
 test('hourly history migration seeds the aligned 25,000-row writer soft ceiling', async () => {
-  const migration = await readFile(new URL('../migrations/0006_overnight_price_history.sql', import.meta.url), 'utf8');
-  assert.match(migration, /"softLimit":25000/);
-  assert.doesNotMatch(migration, /"softLimit":50000/);
+  const initialMigration = await readFile(new URL('../migrations/0005_d1_safe_writer.sql', import.meta.url), 'utf8');
+  const historyMigration = await readFile(new URL('../migrations/0006_overnight_price_history.sql', import.meta.url), 'utf8');
+  for (const migration of [initialMigration, historyMigration]) {
+    assert.match(migration, /"softLimit":25000/);
+    assert.doesNotMatch(migration, /"softLimit":(?:7000|50000)/);
+  }
 });
