@@ -222,19 +222,19 @@ deployment or production merge is implied by the presence of these modules.
 ## Latest verification checkpoint — 1 January 2027
 
 The latest application-code commit
-`087d483a973f18c290cc4a6e2049bad09a96a758`, including the canonical
-reference-data measurement helper and strict manifest comparison, completed
-GitHub Actions run #422 (workflow run ID 53192409456): 251 tests passed, zero
+`d417cc188842d75d765bfd62eb23674a4fb37658`, including canonical
+reference-data measurement and prototype-safe output handling, completed
+GitHub Actions run #425 (workflow run ID 53192698484): 252 tests passed, zero
 failed; the production build passed; and the versioned source/production bundle
 archive was packaged and uploaded successfully.
 
-The Cloudflare non-production branch build for the subsequent documentation
-commit `2f42ba26152f1e2164625519dcffae1cca1a30ad` was queued at the time of
-this checkpoint (build UUID
-`4cf07336-26ca-41b5-a99f-e09ed22d75bb`). The last completed preview from
-this branch before the newest measurement helper work succeeded for the
-source-assessment docs commit, UUID
-`853c8387-a666-4b32-8011-598a8fdf6b78`. Preview URL:
+The Cloudflare non-production branch build for that exact code commit is
+queued (UUID `419d4af2-1b3f-4142-89fb-d1df036d996b`) at this checkpoint.
+The preceding branch preview build completed successfully for commit
+`2f42ba26152f1e2164625519dcffae1cca1a30ad` (UUID
+`4cf07336-26ca-41b5-a99f-e09ed22d75bb`), which already contained the
+canonical measurement helper and its tests but predates the final
+prototype-key hardening. Preview URL:
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
 The branch trigger builds non-main branches with `npm run build` and
 `wrangler versions upload`; it is not the stable test Worker and does not
@@ -280,7 +280,8 @@ not enabled in the Cloudflare account. No storage product was enabled.
 The reference snapshot pipeline helpers are still standalone:
 - `src/reference-snapshot-measure.js` creates deterministic canonical JSON
   measurements (sorted object keys, preserved array order, SHA-256 and byte
-  length) and rejects unsupported JSON shapes.
+  length), rejects unsupported JSON shapes, and uses a prototype-safe result
+  map for dataset names.
 - `src/reference-snapshot-gate.js` compares those measured counts and hashes
   with a complete, fresh, revisioned manifest and the caller's required dataset
   list. It never fetches or writes data.
