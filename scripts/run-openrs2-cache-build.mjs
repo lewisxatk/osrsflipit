@@ -114,6 +114,12 @@ async function main() {
   if (!response.ok) throw new Error('OpenRS2 caches.json returned HTTP ' + response.status);
   const selection = selectLatestCompleteOpenRs2Cache(await response.json());
   if (!selection.selected) throw new Error('No complete live English OSRS cache was found: ' + JSON.stringify(selection.reasons));
+  console.log('Selected OpenRS2 cache ' + selection.revision.id + ', build ' + selection.revision.build +
+    ', timestamp ' + selection.generatedAt + '; rejected ' + selection.rejected.length +
+    ' cache entries; rejection reasons: ' + JSON.stringify(selection.rejected.reduce((counts, entry) => {
+      for (const reason of entry.reasons) counts[reason.code] = (counts[reason.code] ?? 0) + 1;
+      return counts;
+    }, {})));
 
   const workDir = await mkdtemp(join(tmpdir(), 'osrshub-openrs2-'));
   const cacheDir = join(workDir, 'cache');
