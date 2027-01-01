@@ -62,6 +62,11 @@ test('prepares at most 100 parameterised statements and blocks an entire malform
   const malformed = prepareReferenceUpsertBatch('items', [itemRow(), { ...itemRow(), item_id: 0 }]);
   assert.equal(malformed.accepted, false);
   assert.equal(malformed.statements.length, 0);
+
+  const duplicate = prepareReferenceUpsertBatch('items', [itemRow(), itemRow()]);
+  assert.equal(duplicate.accepted, false);
+  assert.equal(duplicate.statements.length, 0);
+  assert.ok(duplicate.reasons.some(reason => reason.code === 'row_id_duplicate'));
 });
 
 function itemRowWithId(id) {
