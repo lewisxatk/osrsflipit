@@ -154,6 +154,9 @@ problem, not simply a missing retry primitive.
    environment before any production change is considered.
 7. Run regression tests, production build, API checks and a test-environment
    smoke test. Record each result independently.
+8. Complete a narrowly scoped Worker patch for price ingestion, source recovery,
+   guarded sync triggering and admin-secret binding. Do not replace the full
+   monolithic Worker unless a reviewed patch preserves every unrelated route.
 
 No remote migration, test database reset, stable test deployment, production
 deployment or production merge is implied by the presence of these modules.
