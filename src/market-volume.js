@@ -7,11 +7,16 @@
  */
 
 const finitePositive = value => {
+  if (value === null || value === undefined || typeof value === 'boolean') return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : null;
 };
 
 const finiteNonNegative = value => {
+  // Number(null) and Number('') are both zero; reject them as missing data.
+  if (value === null || value === undefined || typeof value === 'boolean') return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 ? number : null;
 };
@@ -106,14 +111,14 @@ export function assessVolumeCoverage(latestPayload, hourlyPayload, options = {})
 export function buildHourlyHistoryRows(hourlyPayload, mapping = {}) {
   const data = keyedData(hourlyPayload);
   const timestampSeconds = finiteNonNegative(hourlyPayload?.timestamp);
-  if (timestampSeconds === null) return [];
+  if (timestampSeconds === null || timestampSeconds <= 0) return [];
 
   const capturedAt = Math.trunc(timestampSeconds * 1000);
-  // Match the Worker’s existing Europe/London hour bucketing, including DST.
+  // Use a 00-23 hour cycle in Europe/London, including British Summer Time.
   const localHour = Number(new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/London',
     hour: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).format(new Date(capturedAt)));
 
   return Object.entries(data).flatMap(([rawId, aggregate]) => {
