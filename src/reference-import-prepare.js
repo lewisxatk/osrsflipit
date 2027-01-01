@@ -131,6 +131,19 @@ export function prepareReferenceImport({
     };
   }
 
+  if (!Array.isArray(requiredDatasets) || !requiredDatasets.includes(dataset)) {
+    return {
+      accepted: false,
+      status: 'blocked',
+      stage: 'dataset_selection',
+      reasons: [{ code: 'import_dataset_not_required', dataset }],
+      manifest: snapshot.manifest,
+      actualDatasets: snapshot.actualDatasets,
+      snapshotCheck,
+      importPlan: null,
+    };
+  }
+
   if (!isRecord(datasets) || !own(datasets, dataset)) {
     return {
       accepted: false,
