@@ -543,6 +543,13 @@ For the 52,122-row snapshot, the planner therefore schedules 22,162 rows in
 the remaining first-day budget, 25,000 on the next day and 4,960 on the third
 day. This is a dry-run calculation, not a reservation or write.
 
+`src/reference-import-sql.js` builds fixed-schema, parameterised UPSERT
+statements in the migration column order. Its batch-preparation function
+requires a successful, versioned result from `mergeReferenceImportRows`;
+raw unmerged snapshot rows are rejected. It validates every bound column and
+ID, rejects duplicate IDs and caps each D1 batch at 100 statements. It does
+not execute SQL.
+
 The merge helper is tested but is not connected to a D1 writer. No rows have
 been inserted, updated or deleted. The next integration boundary is a secure,
 reviewable transfer and test-only importer that can read existing D1 rows,
