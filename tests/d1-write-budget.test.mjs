@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  readD1RowsWritten,
+  aggregateD1WriteUsage,
+  evaluateD1WriteBudget,
+} from '../src/d1-write-budget.js';
+
+test('reads exact D1 rows_written metadata, including index writes', () => {
+  assert.equal(readD1RowsWritten({ meta: { rows_written: 3 } }), 3);
+  assert.equal(readD1RowsWritten({ rowsWritten: 2 }), 2);
+  assert.equal(readD1RowsWritten({ meta: { rows_written: 0 } }), 0);
+});
+
+test('keeps missing or malformed row counts unknown', () => {
+  assert.equal(readD1RowsWritten({ meta: {} }), null);
+  assert.equal(readD1RowsWritten({ meta: { rows_written: null } }), null);
+  assert.equal(readD1RowsWritten({ meta: { rows_written: '4' } }), null);
+  assert.equal(readD1RowsWritten({ meta: { rows_written: -1 } }), null);
+});
+
+test('aggregates fully observed batch metadata without undercounting index writes', () => {
+  const usage = aggregateD1WriteUsage([
+    { meta: { rows_written: 3 } },
+    { meta: { rows_written: 10 } },
+    { meta: { rows_written: 0 } },
+  ]);
+  assert.deepEqual(usage, {
+    totalRowsWritten: 13,
+    knownRowsWritten: 13,
+    statementCount: 3,
+    observedStatements: 3,
+    unobservedStatements: 0,
+    complete: true,
+  });
+});
+
+test('does not turn a batch statement with missing metadata into zero writes', () => {
+  const usage = aggregateD1WriteUsage([
+    { meta: { rows_written: 5 } },
+    { meta: {} },
+  ]);
+  assert.equal(usage.totalRowsWritten, null);
+  assert.equal(usage.knownRowsWritten, 5);
+  assert.equal(usage.complete, false);
+  assert.equal(usage.unobservedStatements, 1);
+});
+
+test('allows planned writes only when projected usage stays at or below the soft ceiling', () => {
+  assert.equal(evaluateD1WriteBudget({
+    dailyRowsWritten: 20000,
+    plannedRowsWritten: 5000,
+    softLimit: 25000,
+  }).allowed, true);
+  assert.equal(evaluateD1WriteBudget({
+    dailyRowsWritten: 20000,
+    plannedRowsWritten: 5001,
+    softLimit: 25000,
+  }).allowed, false);
+});
+
+test('fails closed when accounting inputs are unknown or invalid', () => {
+  assert.equal(evaluateD1WriteBudget({
+    dailyRowsWritten: null,
+    plannedRowsWritten: 10,
+  }).allowed, false);
+  assert.equal(evaluateD1WriteBudget({
+    dailyRowsWritten: 20,
+    plannedRowsWritten: -1,
+  }).reason, 'missing_or_invalid_budget_input');
+  assert.throws(() => aggregateD1WriteUsage(null), /must be an array/);
+});
