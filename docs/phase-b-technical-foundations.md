@@ -550,6 +550,23 @@ raw unmerged snapshot rows are rejected. It validates every bound column and
 ID, rejects duplicate IDs and caps each D1 batch at 100 statements. It does
 not execute SQL.
 
+`src/reference-import-transaction.js` composes the next step into one
+atomic D1 batch: conditionally reserve the daily write budget, create a
+run-specific reservation marker, gate every UPSERT on that marker, save the
+revision-bound checkpoint, then mark the reservation committed. The budget
+update checks the current day, configured soft limit, hard 25,000-row cap,
+absence of another active reservation, and the exact previously-read
+checkpoint. If a data statement fails, the D1 batch transaction rolls back
+the budget reservation and checkpoint together. The result verifier requires
+every statement to report exactly one change.
+
+The transaction protocol has in-memory SQLite integration tests covering
+successful commit, exhausted budget, stale checkpoint rejection and rollback
+on an UPSERT failure. The five SQL statement forms were also submitted as
+read-only `EXPLAIN` queries against the live test D1; all parsed successfully
+with `changed_db: false` and `rows_written: 0`. This was syntax validation
+only; the transaction was not executed against D1.
+
 The merge helper is tested but is not connected to a D1 writer. No rows have
 been inserted, updated or deleted. The next integration boundary is a secure,
 reviewable transfer and test-only importer that can read existing D1 rows,
