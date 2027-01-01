@@ -11,6 +11,8 @@ on:
       - 'src/openrs2-cache.js'
       - 'src/openrs2-entity-adapter.js'
       - 'src/openrs2-snapshot-report.js'
+      - 'src/openrs2-decoder-patch.js'
+      - 'scripts/patch-openrs2-decoder.mjs'
       - 'src/reference-snapshot-measure.js'
 
 permissions:
@@ -50,6 +52,11 @@ jobs:
       - name: Install pinned decoder dependencies
         working-directory: upstream
         run: pnpm install --frozen-lockfile
+
+      - name: Apply narrow optional-GameVal compatibility patch
+        env:
+          OPENRS2_SERVER_DIR: ${{ github.workspace }}/upstream/packages/server
+        run: node scripts/patch-openrs2-decoder.mjs
 
       - name: Decode and validate current complete cache
         env:
