@@ -159,6 +159,7 @@ export function mergeReferenceImportRows({
   const untouchedExistingCount = existingRows.length - updateCount;
   return {
     accepted: true,
+    mergePolicyVersion: 1,
     status: 'ready_for_review',
     dataset,
     table: target.table,
