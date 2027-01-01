@@ -139,15 +139,28 @@ export function prepareReferenceImportTransaction({
   if (typeof revision !== 'string' || revision.trim().length === 0 ||
       !isRecord(nextCursor) || nextCursor.revision !== revision ||
       nextCursor.schemaVersion !== 1 ||
-      !Number.isSafeInteger(nextCursor.completedRows) || nextCursor.completedRows < 0) {
+      !Number.isSafeInteger(nextCursor.itemsIndex) || nextCursor.itemsIndex < 0 ||
+      !Number.isSafeInteger(nextCursor.npcsIndex) || nextCursor.npcsIndex < 0 ||
+      !Number.isSafeInteger(nextCursor.completedRows) || nextCursor.completedRows < 0 ||
+      nextCursor.completedRows !== nextCursor.itemsIndex + nextCursor.npcsIndex) {
     return { accepted: false, statements: [], reasons: [issue('cursor_revision_invalid')] };
   }
-  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-      !Number.isSafeInteger(Date.parse(day + 'T00:00:00.000Z'))) {
+  const parsedDay = typeof day === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(day)
+    ? Date.parse(day + 'T00:00:00.000Z')
+    : NaN;
+  if (!Number.isFinite(parsedDay) || new Date(parsedDay).toISOString().slice(0, 10) !== day) {
     return { accepted: false, statements: [], reasons: [issue('budget_day_invalid')] };
   }
-  if (expectedCheckpointJson !== null && typeof expectedCheckpointJson !== 'string') {
-    return { accepted: false, statements: [], reasons: [issue('expected_checkpoint_invalid')] };
+  if (expectedCheckpointJson !== null) {
+    if (typeof expectedCheckpointJson !== 'string') {
+      return { accepted: false, statements: [], reasons: [issue('expected_checkpoint_invalid')] };
+    }
+    try {
+      const expectedCheckpoint = JSON.parse(expectedCheckpointJson);
+      if (!isRecord(expectedCheckpoint) || expectedCheckpoint.schemaVersion !== 1) throw new Error('Invalid checkpoint.');
+    } catch {
+      return { accepted: false, statements: [], reasons: [issue('expected_checkpoint_invalid')] };
+    }
   }
   if (!Number.isSafeInteger(softLimit) || softLimit <= 0 || softLimit > HARD_DAILY_LIMIT) {
     return { accepted: false, statements: [], reasons: [issue('soft_limit_invalid', { maximum: HARD_DAILY_LIMIT })] };
