@@ -438,17 +438,22 @@ archive extraction, dependency installation and initial item/NPC decode steps
 had completed before that failure.
 
 To address this without maintaining a broad upstream fork,
-`src/openrs2-decoder-patch.js` applies six exact, version-checked replacements
-to the temporary upstream checkout. Missing optional item/NPC/object/sprite/
-DB-table/DB-row GameVal name maps become empty maps; no entity or combat data
-is fabricated. The patcher aborts if any expected upstream expression is
-missing or appears more than once, so an upstream source change cannot be
-silently patched at the wrong location. A dedicated test covers all six
-replacements and the fail-closed source-drift case.
+`src/openrs2-decoder-patch.js` applies four exact, version-checked
+replacements to the temporary upstream checkout. Missing optional item/NPC/
+object internal-name maps become empty maps; no entity or combat data is
+fabricated. Immediately after the required item/NPC/object entity and
+relationship decode, the temporary decoder returns those core entities with
+empty optional tables. This skips unrelated sprite, DB-table, guide and map
+decoding, which are not needed for the item/NPC reference import and where
+the first run encountered a corrupt gzip archive in a map region. The patcher
+aborts if any expected upstream expression is missing or appears more than
+once, so upstream source drift cannot be silently patched at the wrong
+location. Dedicated tests cover the exact replacements and fail-closed
+source-drift behaviour.
 
 The workflow applies this compatibility patch only to the ephemeral checkout
 before running the decoder again. A green unit-test/build workflow alone does
-not prove the cache download and decode succeeded.
+not prove the cache download and core decode succeeded.
 
 
 `src/openrs2-entity-adapter.js` maps the decoded cache shape into the
