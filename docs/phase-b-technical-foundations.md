@@ -255,24 +255,25 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest application-code commit
-`d417cc188842d75d765bfd62eb23674a4fb37658`, including canonical
-reference-data measurement and prototype-safe output handling, completed
-GitHub Actions run #425 (workflow run ID 53192698484): 252 tests passed, zero
-failed; the production build passed; and the versioned source/production bundle
+The latest reference-import application code is in
+`src/reference-import-plan.js` (commit
+`919d346b0ed492dc11ce14e43b9401b6d2a36f87`). Its tests, including the
+cache-alias and unknown-GE-limit checks, completed GitHub Actions run #430
+(workflow run ID 53194794881) on commit
+`aa656f5cbfb662e8c11672e0c55e3689ce81c0ac`: 265 tests passed, zero failed;
+the production build passed; and the versioned source/production bundle
 archive was packaged and uploaded successfully.
 
-The Cloudflare non-production branch build for that exact code commit
-completed successfully (UUID `419d4af2-1b3f-4142-89fb-d1df036d996b`).
-Its preview URL is
+The Cloudflare non-production preview for the importer-preflight source code
+completed successfully (build UUID
+`6b16c9af-1437-4cad-ac5f-ad6c9367388c`). Its preview URL is
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-The current documentation-only branch head
-`ee7c9aeae282fe911720f995febbd40440ee1c3d` had a separate Cloudflare build
-initialising at the time of this checkpoint (UUID
-`063ec53a-3c24-40c9-8201-160391eb4b60`). The successful code preview uses
-the same application code and includes the final prototype-key hardening;
-the later commit only refreshes Phase B documentation.
-The branch trigger builds non-main branches with `npm run build` and
+The preview was built from commit
+`51bd9da3037097ede7a86dabe63ce9b846f83610`, which contains the same
+application code and the initial tests; the subsequent
+`aa656f5` commit only corrected a test assertion. Later documentation
+commits do not change the previewed application code. The branch trigger
+builds non-main branches with `npm run build` and
 `wrangler versions upload`; it is not the stable test Worker and does not
 prove live API or D1 routes are healthy.
 
@@ -321,13 +322,18 @@ The reference snapshot pipeline helpers are still standalone:
 - `src/reference-snapshot-gate.js` compares those measured counts and hashes
   with a complete, fresh, revisioned manifest and the caller's required dataset
   list. It never fetches or writes data.
-The future importer must measure exactly the payload it intends to write and
-still run record-schema, relationship, coverage and dry-run checks.
+- `src/reference-import-plan.js` maps item/NPC records into the existing
+  `osrs_items` and `osrs_npcs` migration columns after a caller supplies
+  read-only table-column introspection. It blocks whole snapshots on schema
+  drift, invalid records, alias conflicts or duplicate IDs; retains full
+  canonical payloads; preserves missing values as unknown; and creates
+  deterministic batches capped at 100 rows. A ready plan is still review-only:
+  it emits no SQL and performs no D1 writes.
 
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
 admin-auth smoke test has been completed. No sync endpoint was invoked and no
-D1 writes were made during the source-review or snapshot-gate work.
+D1 writes were made during the source-review or reference-import preflight work.
 
 ## Phase B acceptance status
 
