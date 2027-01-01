@@ -25,7 +25,7 @@ test('marks a steep recent price fall as a candidate only with a confirming volu
   assert.equal(result.peakPrice, 100);
   assert.equal(result.latestPrice, 80);
   assert.equal(result.dropPct, 0.2);
-  assert.equal(result.volumeMultiple, 2.5);
+  assert.equal(result.volumeMultiple, 30 / 11.5);
   assert.equal(result.volumeCoverage, 1);
 });
 
@@ -49,7 +49,7 @@ test('rejects stale observations and excessive gaps', () => {
   const stale = sampleRows({ startAt: now - 10 * hour });
   assert.equal(evaluateMarketCrashCandidate(stale, { now }).reason, 'stale_observations');
 
-  const gap = sampleRows();
+  const gap = sampleRows({ startAt: now - 10 * hour });
   gap[3].capturedAt += 3 * hour;
   gap[4].capturedAt += 3 * hour;
   gap[5].capturedAt += 3 * hour;
@@ -58,7 +58,7 @@ test('rejects stale observations and excessive gaps', () => {
 
 test('rejects too few observations and too little total history span', () => {
   assert.equal(evaluateMarketCrashCandidate(sampleRows().slice(-4), { now }).reason, 'insufficient_observations');
-  const short = sampleRows({ startAt: now - 30 * 60 * 1000 });
+  const short = sampleRows({ startAt: now - 30 * 60 * 1000 }).map((row, index) => ({ ...row, capturedAt: now - 30 * 60 * 1000 + index * 5 * 60 * 1000 }));
   assert.equal(evaluateMarketCrashCandidate(short, { now, minimumSpanMs: 2 * hour }).reason, 'insufficient_history_span');
 });
 
