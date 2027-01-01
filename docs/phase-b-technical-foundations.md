@@ -456,6 +456,15 @@ before running the decoder again. A green unit-test/build workflow alone does
 not prove the cache download and core decode succeeded.
 
 
+The first successful core-only decode reached the adapter and exposed
+cache ID-zero sentinel entities and relationships pointing to ID zero. These
+are not valid IDs for the existing D1 reference tables (the import planner
+requires positive IDs). The adapter now excludes only those explicit ID-zero
+sentinels and their relations, reports the exclusion counts in the snapshot
+metadata, and continues to reject negative/non-integer IDs and other broken
+relationship endpoints. This avoids either importing invalid primary keys or
+silently hiding data-quality problems.
+
 `src/openrs2-entity-adapter.js` maps the decoded cache shape into the
 reference-plan input shape. It consumes the decoder's entity and relation
 arrays, keeps all supported item kinds (including noted and placeholder
