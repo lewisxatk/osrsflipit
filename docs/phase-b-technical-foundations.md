@@ -530,6 +530,19 @@ That existing enrichment must survive a cache import. The new pure helper
 - never deletes existing rows absent from the new snapshot; and
 - blocks the entire merge on malformed JSON, duplicate IDs or invalid keys.
 
+`src/reference-import-cursor.js` plans bounded daily work and provides a
+revision-bound cursor. It caps each batch at 100 rows and the configured daily
+soft limit at 25,000. The cursor is advanced per batch only after that batch
+has committed; an interrupted run can resume from the last persisted
+`cursorAfter` without skipping or repeating IDs. It plans items first, then
+NPCs, and never deletes rows.
+
+At the latest read-only budget check, `data_meta.d1_write_budget` showed
+2,838 writes for 1 January 2027 and `d1_writer_config.softLimit` was 25,000.
+For the 52,122-row snapshot, the planner therefore schedules 22,162 rows in
+the remaining first-day budget, 25,000 on the next day and 4,960 on the third
+day. This is a dry-run calculation, not a reservation or write.
+
 The merge helper is tested but is not connected to a D1 writer. No rows have
 been inserted, updated or deleted. The next integration boundary is a secure,
 reviewable transfer and test-only importer that can read existing D1 rows,
