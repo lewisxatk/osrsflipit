@@ -77,7 +77,7 @@ export function inspectOpenRs2Cache(cache) {
   if (typeof cache.timestamp !== 'string') {
     reasons.push({ ...reject('cache_timestamp_invalid', 'timestamp'), value: cache.timestamp });
   } else {
-    const timestampMatch = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|\+00:00)$/.exec(cache.timestamp);
+    const timestampMatch = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:Z|\+00:00)$/.exec(cache.timestamp);
     const timestampMs = Date.parse(cache.timestamp);
     if (!timestampMatch || !Number.isFinite(timestampMs)) {
       reasons.push({ ...reject('cache_timestamp_invalid', 'timestamp'), value: cache.timestamp });
@@ -101,7 +101,7 @@ export function inspectOpenRs2Cache(cache) {
       ];
       const milliseconds = timestampMatch[7] === undefined
         ? 0
-        : Number(timestampMatch[7].padEnd(3, '0'));
+        : Number(timestampMatch[7].slice(0, 3).padEnd(3, '0'));
       if (expected.some((part, index) => part !== actual[index]) ||
           date.getUTCMilliseconds() !== milliseconds) {
         reasons.push({ ...reject('cache_timestamp_invalid', 'timestamp'), value: cache.timestamp });
