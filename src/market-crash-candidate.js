@@ -139,7 +139,10 @@ export function evaluateMarketCrashCandidate(observations, options = {}) {
 
   const priorRows = rows.slice(0, -1);
   const peakPrice = Math.max(...priorRows.map(row => row.price));
-  const dropPct = 1 - latest.price / peakPrice;
+  const priceDifference = peakPrice - latest.price;
+  const dropPct = Number.isFinite(priceDifference)
+    ? priceDifference / peakPrice
+    : 1 - latest.price / peakPrice;
   if (dropPct < minimumDropPct) {
     return fail('price_drop_below_threshold', {
       dropPct,
