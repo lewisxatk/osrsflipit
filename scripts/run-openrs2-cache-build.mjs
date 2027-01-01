@@ -12,6 +12,8 @@ import { buildOpenRs2SnapshotReport } from '../src/openrs2-snapshot-report.js';
 
 const USER_AGENT = 'OSRS Hub reference-data builder (+https://github.com/lewisxatk/osrsflipit)';
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
+const MAX_SOURCE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 function requiredEnv(name) {
   const value = process.env[name];
   if (!value) throw new Error('Missing required environment variable: ' + name);
@@ -114,12 +116,23 @@ async function main() {
   if (!response.ok) throw new Error('OpenRS2 caches.json returned HTTP ' + response.status);
   const selection = selectLatestCompleteOpenRs2Cache(await response.json());
   if (!selection.selected) throw new Error('No complete live English OSRS cache was found: ' + JSON.stringify(selection.reasons));
+  const rejectedReasonCounts = selection.rejected.reduce((counts, entry) => {
+    for (const reason of entry.reasons) counts[reason.code] = (counts[reason.code] ?? 0) + 1;
+    return counts;
+  }, {});
   console.log('Selected OpenRS2 cache ' + selection.revision.id + ', build ' + selection.revision.build +
     ', timestamp ' + selection.generatedAt + '; rejected ' + selection.rejected.length +
-    ' cache entries; rejection reasons: ' + JSON.stringify(selection.rejected.reduce((counts, entry) => {
-      for (const reason of entry.reasons) counts[reason.code] = (counts[reason.code] ?? 0) + 1;
-      return counts;
-    }, {})));
+    ' cache entries; rejection reasons: ' + JSON.stringify(rejectedReasonCounts));
+  const sourceAgeMs = Date.now() - Date.parse(selection.generatedAt);
+  if (sourceAgeMs > MAX_SOURCE_AGE_MS) {
+    throw new Error('Latest eligible OpenRS2 cache is stale by ' + sourceAgeMs +
+      ' ms (maximum ' + MAX_SOURCE_AGE_MS + ' ms). Rejected candidate reasons: ' +
+      JSON.stringify(rejectedReasonCounts));
+  }
+  if (sourceAgeMs < -MAX_FUTURE_SKEW_MS) {
+    throw new Error('Latest eligible OpenRS2 cache timestamp is too far in the future by ' +
+      (-sourceAgeMs) + ' ms.');
+  }
 
   const workDir = await mkdtemp(join(tmpdir(), 'osrshub-openrs2-'));
   const cacheDir = join(workDir, 'cache');
@@ -146,7 +159,8 @@ async function main() {
       selection, ...readDecodedDatabase(databasePath), decoderExitCode: 0, upstreamCommit,
     });
     if (!result.accepted) {
-      throw new Error('OpenRS2 snapshot report blocked at ' + result.stage + ': ' + JSON.stringify(result.reasons));
+      throw new Error('OpenRS2 snapshot report blocked at ' + result.stage + ': ' +
+        JSON.stringify({ reasons: result.reasons, sourceSelection: result.sourceSelection }));
     }
     result.report.archive = archive;
     result.report.generatedAt = new Date().toISOString();
