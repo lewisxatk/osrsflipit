@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   readD1RowsWritten,
   aggregateD1WriteUsage,
@@ -69,4 +70,10 @@ test('fails closed when accounting inputs are unknown or invalid', () => {
     plannedRowsWritten: -1,
   }).reason, 'missing_or_invalid_budget_input');
   assert.throws(() => aggregateD1WriteUsage(null), /must be an array/);
+});
+
+test('hourly history migration seeds the aligned 25,000-row writer soft ceiling', async () => {
+  const migration = await readFile(new URL('../migrations/0006_overnight_price_history.sql', import.meta.url), 'utf8');
+  assert.match(migration, /"softLimit":25000/);
+  assert.doesNotMatch(migration, /"softLimit":50000/);
 });
