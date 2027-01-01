@@ -62,6 +62,14 @@ test('rejects invalid disk stores and incomplete index/group uploads', () => {
   assert.ok(codes.includes('cache_groups_incomplete'));
 });
 
+test('accepts an explicit zero UTC offset and canonicalises it to Z', () => {
+  const result = inspectOpenRs2Cache(complete({
+    timestamp: '2026-12-16T12:00:00+00:00',
+  }));
+  assert.equal(result.complete, true);
+  assert.equal(result.generatedAt, '2026-12-16T12:00:00.000Z');
+});
+
 test('rejects impossible calendar dates and non-UTC timestamp formats', () => {
   for (const timestamp of [
     '2027-02-30T12:00:00Z',
