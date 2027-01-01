@@ -221,23 +221,24 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest application-code commit,
-`165327350cd9362624f57f289c995c272888d20b`, completed GitHub Actions run
-#419 (workflow run ID 53192058466): 239 tests passed, zero failed; the
-production build passed; and the versioned source/production bundle archive
-was packaged and uploaded successfully. This run includes the reference
-snapshot gate and its actual-payload count/digest comparison.
+The latest application-code commit
+`087d483a973f18c290cc4a6e2049bad09a96a758`, including the canonical
+reference-data measurement helper and strict manifest comparison, completed
+GitHub Actions run #422 (workflow run ID 53192409456): 251 tests passed, zero
+failed; the production build passed; and the versioned source/production bundle
+archive was packaged and uploaded successfully.
 
-The latest documentation commit,
-`74a5c20a3f6eccb49ace8b54655361e3f41c5130`, is on the same Phase B branch.
-Its Cloudflare non-production branch preview build (UUID
-`5d989767-125f-48b9-b1ce-5d58a0644765`) was queued at the time of this
-checkpoint. Earlier previews on this branch completed successfully. The
-preview URL is
+The Cloudflare non-production branch build for the subsequent documentation
+commit `2f42ba26152f1e2164625519dcffae1cca1a30ad` was queued at the time of
+this checkpoint (build UUID
+`4cf07336-26ca-41b5-a99f-e09ed22d75bb`). The last completed preview from
+this branch before the newest measurement helper work succeeded for the
+source-assessment docs commit, UUID
+`853c8387-a666-4b32-8011-598a8fdf6b78`. Preview URL:
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-The branch build uses `npm run build` and `wrangler versions upload` and
-excludes `main`; this remains a non-production branch preview, not the stable
-test Worker or a live API smoke test.
+The branch trigger builds non-main branches with `npm run build` and
+`wrangler versions upload`; it is not the stable test Worker and does not
+prove live API or D1 routes are healthy.
 
 The successful GitHub build still reports existing frontend/tooling warnings:
 - esbuild reports a CSS syntax warning for a literal escaped newline before a
@@ -276,10 +277,20 @@ alternative, separate Wiki-only enrichment gaps and licensing constraints,
 and that the optional R2 destination cannot currently be used because R2 is
 not enabled in the Cloudflare account. No storage product was enabled.
 
+The reference snapshot pipeline helpers are still standalone:
+- `src/reference-snapshot-measure.js` creates deterministic canonical JSON
+  measurements (sorted object keys, preserved array order, SHA-256 and byte
+  length) and rejects unsupported JSON shapes.
+- `src/reference-snapshot-gate.js` compares those measured counts and hashes
+  with a complete, fresh, revisioned manifest and the caller's required dataset
+  list. It never fetches or writes data.
+The future importer must measure exactly the payload it intends to write and
+still run record-schema, relationship, coverage and dry-run checks.
+
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
 admin-auth smoke test has been completed. No sync endpoint was invoked and no
-D1 writes were made during the source review or snapshot-gate work.
+D1 writes were made during the source-review or snapshot-gate work.
 
 ## Phase B acceptance status
 
