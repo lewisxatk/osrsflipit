@@ -62,6 +62,14 @@ test('rejects invalid disk stores and incomplete index/group uploads', () => {
   assert.ok(codes.includes('cache_groups_incomplete'));
 });
 
+test('accepts microsecond UTC timestamps and canonicalises to millisecond precision', () => {
+  const result = inspectOpenRs2Cache(complete({
+    timestamp: '2026-12-16T12:00:00.381222Z',
+  }));
+  assert.equal(result.complete, true);
+  assert.equal(result.generatedAt, '2026-12-16T12:00:00.381Z');
+});
+
 test('accepts an explicit zero UTC offset and canonicalises it to Z', () => {
   const result = inspectOpenRs2Cache(complete({
     timestamp: '2026-12-16T12:00:00+00:00',
