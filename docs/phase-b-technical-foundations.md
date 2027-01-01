@@ -78,6 +78,12 @@ Use these helpers for idempotent upstream reads only. Do not use them to replay
 POSTs, database writes, or other mutating operations. Keep per-source retry
 settings conservative and avoid concurrent retry storms.
 
+The market-volume adapter also rejects overflowed combined volume totals
+instead of marking them as complete coverage. The snapshot fetcher now accepts
+a caller AbortSignal and cancels the sibling feed request when either /latest
+or /1h fails, avoiding orphaned upstream requests. Tests cover overflow,
+caller cancellation, and sibling-feed cancellation.
+
 `src/market-crash-candidate.js` adds a conservative, pure candidate gate for
 historical price-drop analysis. It requires a minimum observation count and
 history span, recent observations without excessive gaps, sufficient volume
@@ -177,19 +183,21 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The current PR head,
-`1aee49b8cb854738653371750a0944eadc1f85ee`, completed GitHub Actions run
-#406 (workflow run ID 53184848766): 214 tests passed, zero failed; the
+The current application-code commit,
+`c974f1aacaa9c66de8e24d8eec9b285eb2425b98`, completed GitHub Actions run
+#409 (workflow run ID 53185554768): 218 tests passed, zero failed; the
 production build passed; and the versioned source/production bundle archive was
 uploaded successfully.
 
-Cloudflare's build for the same commit completed successfully (build UUID
-`3fe24aba-dc78-48d7-9bb7-2d90bfc3229a`, outcome `success`). The configured
-trigger is `Deploy non-production branches`, excludes `main`, and uses
-`wrangler versions upload`. It produced the branch preview at
+The Cloudflare non-production branch build for this commit was still queued
+when this checkpoint was recorded. The previous application-code commit
+`b3f9dbdec5a23643957bdadf83d5cd0b0ff641ad` had a successful branch build
+(build UUID `40f33b81-6b69-4d4d-b602-948707a036f7`). The configured trigger
+is `Deploy non-production branches`, excludes `main`, and uses
+`wrangler versions upload`. The preview URL is
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-This is a non-production branch preview, not the stable test Worker and not a
-production deployment; it does not prove that live D1 routes are healthy.
+A branch preview is not the stable test Worker and does not prove live D1
+routes are healthy.
 
 A fresh read-only test D1 audit reconfirmed:
 - `d1_writer_config` is `softLimit: 25000`, `mappingChunk: 100`,
@@ -213,11 +221,11 @@ A fresh read-only test D1 audit reconfirmed:
   for the OSRSBox prayer source. The `osrs_monsters` and `osrs_prayers`
   tables remain empty.
 
-The stable test URL and the generated branch-preview URL could not be reached
-from the available browser/network environment (hostname resolution failed in
-the container check). Therefore no live HTTP, UI, or authentication smoke test
-is claimed. No sync endpoint was invoked and no additional D1 writes were made
-during this checkpoint.
+The user reports the stable test website loads and appears normal on iPhone.
+This confirms a user-observed page load only; no independent live HTTP/API or
+admin-auth smoke test has been completed. The available container still cannot
+resolve the Worker hostnames. No sync endpoint was invoked and no additional
+D1 writes were made during this checkpoint.
 ## Phase B acceptance status
 
 The pure data-quality and resilience modules are implemented and CI-verified.
