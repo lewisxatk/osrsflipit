@@ -84,7 +84,7 @@ function readDecodedDatabase(databasePath) {
     const integrityCheck = integrityRows.length === 1 ? String(integrityRows[0].integrity_check) : 'invalid_result';
     const foreignKeyViolations = db.prepare('PRAGMA foreign_key_check').all();
     const databaseMeta = Object.fromEntries(
-      db.prepare('SELECT key, value FROM meta WHERE key IN (?, ?)').all('cacheId', 'build')
+      db.prepare('SELECT key, value FROM meta WHERE key IN (?, ?, ?)').all('cacheId', 'build', 'schema')
         .map(row => [String(row.key), String(row.value)])
     );
     const entities = db.prepare(
