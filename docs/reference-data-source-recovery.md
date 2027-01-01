@@ -68,6 +68,34 @@ The optional R2 upload in that script targets `osrshub-osrs-archive`. A read-onl
 4. **Market layer:** continue using the OSRS Wiki Prices API for live prices/volume only, with a descriptive User-Agent, freshness checks, coverage gates and the existing retry/cancellation safeguards.
 5. **Promotion gates:** compare counts and representative records against the existing schemas; require complete source snapshots, integrity checks and a read-only dry-run diff before any D1 write. Reconcile the missing migration ledger separately. No production promotion is implied.
 
+## Isolated snapshot builder added on 1 January 2027
+
+The Phase B branch now contains a manual/targeted-push GitHub Actions
+workflow at `.github/workflows/openrs2-snapshot.yml`. It checks out the
+upstream `osrs-api/osrs-api` decoder at pinned commit
+`fcaebdb47996a53f7df37fb744fbe8ef9c8434a8`, installs the frozen pnpm
+lockfile, and runs the cache decoder on an isolated Ubuntu runner using
+Node 24.
+
+The build script selects a complete live English OSRS cache, downloads and
+hashes its disk archive, validates archive paths before extraction, executes
+the upstream decoder in a separate process, and opens its SQLite output
+read-only. The report builder requires exact cache ID/build and decoder
+schema version 6, a successful decoder process, clean SQLite integrity and
+foreign-key checks, valid item/NPC relation endpoints and canonical snapshot
+measurements.
+
+Only a metadata report is retained: cache revision/timestamp, pinned decoder
+commit, archive checksum, item/NPC/relation counts and canonical dataset
+checksums. Raw decoded records, extracted cache files and the temporary
+SQLite database are not uploaded or committed. The workflow has no D1
+credentials, does not call a Worker route and does not deploy. This is
+deliberate while the commercial-use rights for decoded game data remain
+unresolved.
+
+The first full cache download/decode run is the separate integration test.
+The regular unit-test/build workflow does not substitute for that run.
+
 ## Status after this review
 
 - No D1 rows were inserted, updated or deleted during this review.
