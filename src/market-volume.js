@@ -104,9 +104,42 @@ export function assessVolumeCoverage(latestPayload, hourlyPayload, options = {})
 }
 
 /**
+ * Compute a volume-weighted traded price from the OSRS Wiki hourly sides.
+ * A side with zero volume contributes nothing. A side with positive volume but
+ * no valid average price makes the sample incomplete and must be rejected.
+ */
+export function volumeWeightedHourlyPrice({
+  avgHighPrice,
+  highPriceVolume,
+  avgLowPrice,
+  lowPriceVolume,
+} = {}) {
+  const highVolume = finiteNonNegative(highPriceVolume);
+  const lowVolume = finiteNonNegative(lowPriceVolume);
+  if (highVolume === null || lowVolume === null) return null;
+
+  const totalVolume = highVolume + lowVolume;
+  if (!Number.isFinite(totalVolume) || totalVolume <= 0) return null;
+
+  const highPrice = finitePositive(avgHighPrice);
+  const lowPrice = finitePositive(avgLowPrice);
+
+  if (highVolume > 0 && highPrice === null) return null;
+  if (lowVolume > 0 && lowPrice === null) return null;
+
+  const weightedTotal =
+    (highVolume > 0 ? highPrice * highVolume : 0) +
+    (lowVolume > 0 ? lowPrice * lowVolume : 0);
+
+  const result = weightedTotal / totalVolume;
+  return Number.isFinite(result) && result > 0 ? result : null;
+}
+
+/**
  * Convert the current /1h aggregate into compact history rows.
  * API timestamps are Unix seconds; D1 captured_at uses milliseconds.
- * Rows with incomplete volume pairs or unusable prices are omitted.
+ * Price is volume-weighted across traded high/low sides. Rows with incomplete
+ * volume pairs, zero total volume or unusable traded prices are omitted.
  */
 export function buildHourlyHistoryRows(hourlyPayload, mapping = {}) {
   const data = keyedData(hourlyPayload);
@@ -125,14 +158,16 @@ export function buildHourlyHistoryRows(hourlyPayload, mapping = {}) {
     const itemId = Number(rawId);
     if (!Number.isSafeInteger(itemId) || itemId <= 0) return [];
 
-    const low = finitePositive(aggregate?.avgLowPrice);
-    const high = finitePositive(aggregate?.avgHighPrice);
     const highVolume = finiteNonNegative(aggregate?.highPriceVolume);
     const lowVolume = finiteNonNegative(aggregate?.lowPriceVolume);
-    const completeVolume = highVolume !== null && lowVolume !== null;
-    const price = low ?? high;
+    const price = volumeWeightedHourlyPrice({
+      avgHighPrice: aggregate?.avgHighPrice,
+      highPriceVolume: highVolume,
+      avgLowPrice: aggregate?.avgLowPrice,
+      lowPriceVolume: lowVolume,
+    });
 
-    if (price === null || !completeVolume) return [];
+    if (price === null) return [];
 
     return [{
       capturedAt,
