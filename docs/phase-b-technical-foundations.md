@@ -100,10 +100,15 @@ and set an explicit maximum snapshot age. The gate requires:
   the manifest exactly; and
 - valid optional byte-size metadata when supplied.
 
-The helper validates digest format and compares the caller-supplied measured
-digest to the manifest; the caller is responsible for computing that digest
-from the actual canonical payload. It does not fetch data, write to D1, infer
-whether a source is trustworthy, or grant import permission by itself. The
+`src/reference-snapshot-measure.js` supplies the matching measurement
+routine. It recursively sorts object keys, preserves array order, rejects
+non-JSON values/accessors/sparse arrays/cycles, and returns positive record
+count, UTF-8 byte length and SHA-256 over the canonical JSON. Its output is the
+`actualDatasets` shape consumed by the acceptance gate. The importer must
+measure the exact payload it intends to write, then compare the result against
+the manifest. The acceptance gate validates digest format and parity; it does
+not fetch data, write to D1, infer whether a source is trustworthy, or grant
+import permission by itself. The
 import caller must still validate record schemas, cross-dataset relationships,
 expected coverage and a dry-run diff before any write. Tests cover stale,
 future, impossible and malformed dates, incomplete snapshots, missing
