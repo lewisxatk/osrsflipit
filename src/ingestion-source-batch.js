@@ -1,11 +1,21 @@
 import { fetchJsonWithRetry } from './ingestion-fetch.js';
 
+function throwIfAborted(signal) {
+  if (!signal?.aborted) return;
+  if (signal.reason instanceof Error) throw signal.reason;
+  const error = new Error('The source batch was aborted.');
+  error.name = 'AbortError';
+  throw error;
+}
+
 /**
  * Fetch independent read-only JSON sources with bounded concurrency.
  *
  * Results retain input ordering even when requests complete out of order.
  * A source failure is captured per source so healthy sources can still finish;
  * callers must inspect failedRequired before committing cursor or DB changes.
+ * An abort is different from a source failure: it rejects the whole batch,
+ * prevents workers from dequeuing more sources and cancels active requests.
  */
 export async function fetchJsonSourceBatch(sources, options = {}) {
   const {
@@ -13,12 +23,14 @@ export async function fetchJsonSourceBatch(sources, options = {}) {
     fetchImpl = globalThis.fetch,
     retry = {},
   } = options;
+  const signal = options.signal ?? retry.signal;
 
   if (!Array.isArray(sources)) throw new TypeError('sources must be an array.');
   if (!Number.isSafeInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > 16) {
     throw new RangeError('maxConcurrent must be an integer between 1 and 16.');
   }
   if (typeof fetchImpl !== 'function') throw new TypeError('A fetch implementation is required.');
+  throwIfAborted(signal);
 
   const keys = new Set();
   for (const source of sources) {
@@ -34,9 +46,13 @@ export async function fetchJsonSourceBatch(sources, options = {}) {
 
   const results = new Array(sources.length);
   let nextIndex = 0;
+  let stopped = false;
 
   async function runWorker() {
-    while (nextIndex < sources.length) {
+    while (!stopped) {
+      throwIfAborted(signal);
+      if (nextIndex >= sources.length) return;
+
       const index = nextIndex;
       nextIndex += 1;
       const source = sources[index];
@@ -46,8 +62,11 @@ export async function fetchJsonSourceBatch(sources, options = {}) {
         const fetched = await fetchJsonWithRetry(source.url, {
           ...retry,
           fetchImpl,
+          signal,
           headers: { ...(source.headers || {}), ...(retry.headers || {}) },
         });
+        throwIfAborted(signal);
+        if (stopped) return;
         results[index] = {
           key: source.key,
           required,
@@ -57,6 +76,12 @@ export async function fetchJsonSourceBatch(sources, options = {}) {
           attempts: fetched.attempts,
         };
       } catch (error) {
+        if (signal?.aborted || error?.name === 'AbortError') {
+          stopped = true;
+          throw signal?.aborted && signal.reason instanceof Error
+            ? signal.reason
+            : error;
+        }
         results[index] = {
           key: source.key,
           required,
@@ -72,10 +97,10 @@ export async function fetchJsonSourceBatch(sources, options = {}) {
   await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
 
   const failedRequired = results
-    .filter(result => result.required && result.status !== 'ok')
+    .filter(result => result?.required && result.status !== 'ok')
     .map(result => result.key);
   const failedOptional = results
-    .filter(result => !result.required && result.status !== 'ok')
+    .filter(result => result && !result.required && result.status !== 'ok')
     .map(result => result.key);
 
   return {
@@ -83,8 +108,8 @@ export async function fetchJsonSourceBatch(sources, options = {}) {
     complete: failedRequired.length === 0,
     failedRequired,
     failedOptional,
-    successful: results.filter(result => result.status === 'ok').length,
-    failed: results.filter(result => result.status !== 'ok').length,
+    successful: results.filter(result => result?.status === 'ok').length,
+    failed: results.filter(result => result && result.status !== 'ok').length,
     maxConcurrent,
   };
 }

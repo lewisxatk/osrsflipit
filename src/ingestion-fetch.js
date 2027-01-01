@@ -1,6 +1,58 @@
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 
-const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+function abortError(signal) {
+  const reason = signal?.reason;
+  if (reason instanceof Error) return reason;
+  const error = new Error('The operation was aborted.');
+  error.name = 'AbortError';
+  return error;
+}
+
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw abortError(signal);
+}
+
+const sleep = (milliseconds, signal) => new Promise((resolve, reject) => {
+  throwIfAborted(signal);
+  const timer = setTimeout(() => {
+    signal?.removeEventListener('abort', onAbort);
+    resolve();
+  }, milliseconds);
+  const onAbort = () => {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+    reject(abortError(signal));
+  };
+  signal?.addEventListener('abort', onAbort, { once: true });
+});
+
+async function waitForRetry(wait, milliseconds, signal) {
+  throwIfAborted(signal);
+  if (wait === sleep) {
+    await sleep(milliseconds, signal);
+    return;
+  }
+  if (!signal) {
+    await wait(milliseconds);
+    return;
+  }
+
+  let onAbort;
+  const aborted = new Promise((resolve, reject) => {
+    onAbort = () => reject(abortError(signal));
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+
+  try {
+    await Promise.race([
+      Promise.resolve().then(() => wait(milliseconds)),
+      aborted,
+    ]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+  throwIfAborted(signal);
+}
 
 function retryAfterMilliseconds(headers, nowMs) {
   const raw = headers?.get?.('retry-after') ?? headers?.get?.('Retry-After');
@@ -25,6 +77,9 @@ function backoffMilliseconds(attempt, baseDelayMs, maxDelayMs) {
  * request. Network errors, malformed JSON and selected transient HTTP statuses
  * can be retried. Retry-After is honoured; a value above the configured ceiling
  * fails closed instead of retrying earlier than the upstream requested.
+ *
+ * Abort signals cancel both active fetches and retry backoff, so a cancelled
+ * batch does not wake later and issue another upstream request.
  *
  * Returns { data, status, attempts }. Inject fetchImpl and wait for tests.
  */
@@ -70,15 +125,18 @@ export async function fetchJsonWithRetry(url, options = {}) {
   let lastError;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    throwIfAborted(signal);
     let response;
 
     try {
       response = await fetchImpl(url, requestInit);
+      throwIfAborted(signal);
     } catch (error) {
-      if (signal?.aborted || error?.name === 'AbortError') throw error;
+      if (signal?.aborted) throw abortError(signal);
+      if (error?.name === 'AbortError') throw error;
       lastError = new Error(`GET request failed on attempt ${attempt}.`, { cause: error });
       if (attempt === maxAttempts) throw lastError;
-      await wait(backoffMilliseconds(attempt, baseDelayMs, maxDelayMs));
+      await waitForRetry(wait, backoffMilliseconds(attempt, baseDelayMs, maxDelayMs), signal);
       continue;
     }
 
@@ -96,21 +154,24 @@ export async function fetchJsonWithRetry(url, options = {}) {
         backoffMilliseconds(attempt, baseDelayMs, maxDelayMs),
         serverDelay ?? 0,
       );
-      await wait(delay);
+      await waitForRetry(wait, delay, signal);
       continue;
     }
 
     try {
       const data = await response.json();
+      throwIfAborted(signal);
       return {
         data,
         status: Number(response.status) || 200,
         attempts: attempt,
       };
     } catch (error) {
+      if (signal?.aborted) throw abortError(signal);
+      if (error?.name === 'AbortError') throw error;
       lastError = new Error(`Upstream returned invalid JSON on attempt ${attempt}.`, { cause: error });
       if (attempt === maxAttempts) throw lastError;
-      await wait(backoffMilliseconds(attempt, baseDelayMs, maxDelayMs));
+      await waitForRetry(wait, backoffMilliseconds(attempt, baseDelayMs, maxDelayMs), signal);
     }
   }
 

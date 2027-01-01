@@ -105,18 +105,65 @@ test('retries network errors and malformed JSON, then returns the valid response
 });
 
 test('does not retry an aborted request', async () => {
+  const controller = new AbortController();
   let calls = 0;
-  const abort = new DOMException('The operation was aborted.', 'AbortError');
   await assert.rejects(
     fetchJsonWithRetry('https://example.test/data', {
-      fetchImpl: async () => {
+      signal: controller.signal,
+      fetchImpl: async (_url, init) => {
         calls += 1;
-        throw abort;
+        assert.equal(init.signal, controller.signal);
+        const error = new Error('request cancelled');
+        error.name = 'AbortError';
+        throw error;
       },
       wait: async () => assert.fail('aborted request must not retry'),
     }),
-    error => error === abort,
+    error => error.name === 'AbortError',
   );
+  assert.equal(calls, 1);
+});
+
+test('does not start a request when its signal is already aborted', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  await assert.rejects(
+    fetchJsonWithRetry('https://example.test/data', {
+      signal: controller.signal,
+      fetchImpl: async () => {
+        calls += 1;
+        return response(200, {});
+      },
+    }),
+    error => error.name === 'AbortError',
+  );
+  assert.equal(calls, 0);
+});
+
+test('cancels retry backoff immediately and never starts another attempt', async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  let releaseWait;
+  let waitStartedResolve;
+  const waitStarted = new Promise(resolve => { waitStartedResolve = resolve; });
+  const pending = fetchJsonWithRetry('https://example.test/data', {
+    signal: controller.signal,
+    maxAttempts: 3,
+    fetchImpl: async () => {
+      calls += 1;
+      return response(503, {});
+    },
+    wait: () => new Promise(resolve => {
+      releaseWait = resolve;
+      waitStartedResolve();
+    }),
+  });
+
+  await waitStarted;
+  controller.abort();
+  await assert.rejects(pending, error => error.name === 'AbortError');
+  releaseWait();
   assert.equal(calls, 1);
 });
 

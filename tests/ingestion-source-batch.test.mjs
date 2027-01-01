@@ -92,3 +92,51 @@ test('empty source list is a successful empty batch', async () => {
   assert.equal(result.successful, 0);
   assert.deepEqual(result.results, []);
 });
+
+test('aborting a batch cancels active requests and prevents queued sources starting', async () => {
+  const controller = new AbortController();
+  const requested = [];
+  const pending = fetchJsonSourceBatch([
+    { key: 'a', url: 'https://example.test/a' },
+    { key: 'b', url: 'https://example.test/b' },
+    { key: 'c', url: 'https://example.test/c' },
+    { key: 'd', url: 'https://example.test/d' },
+  ], {
+    maxConcurrent: 2,
+    signal: controller.signal,
+    retry: { maxAttempts: 1 },
+    fetchImpl: async (url, init) => {
+      requested.push(url);
+      return new Promise((resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true });
+      });
+    },
+  });
+
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requested.length, 2);
+  controller.abort();
+
+  await assert.rejects(pending, error => error.name === 'AbortError');
+  assert.deepEqual(requested, [
+    'https://example.test/a',
+    'https://example.test/b',
+  ]);
+});
+
+test('rejects an already-aborted batch before fetching any source', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  await assert.rejects(
+    fetchJsonSourceBatch([{ key: 'a', url: 'https://example.test/a' }], {
+      signal: controller.signal,
+      fetchImpl: async () => {
+        calls += 1;
+        return response(200, {});
+      },
+    }),
+    error => error.name === 'AbortError',
+  );
+  assert.equal(calls, 0);
+});
