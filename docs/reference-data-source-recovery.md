@@ -108,7 +108,21 @@ and relation decoding, leaving optional tables, sprites, guides and maps out
 of this first reference-data pipeline. The patch is applied only to the
 temporary pinned upstream checkout and fails closed if its expected source
 expressions change. The second full cache decode run validates this narrower
-core-data path. The adapter also excludes explicit cache ID-zero sentinel entities and
+core-data path. The first successful core-only decoder execution produced 80,356 upstream
+entities and 177,278 source relations. After adaptation it measured 26,269
+item records and 11,232 NPC records, retaining 69,186 relations. SQLite
+integrity passed, and canonical item/NPC checksums were generated. However,
+that run selected OpenRS2 cache 659/build 202 dated 9 December 2021. It is
+stale and must not be imported; the report was produced before the freshness
+gate was added.
+
+The selector was rejecting newer records because their valid UTC timestamp
+used the equivalent `+00:00` form rather than `Z`. It now accepts both,
+normalises them, reports rejected-cache reason counts and blocks a cache
+older than 30 days before download. The report builder independently enforces
+the same 30-day age limit and a five-minute future-skew limit.
+
+The adapter also excludes explicit cache ID-zero sentinel entities and
 relationships involving ID zero because the existing D1 import contract
 requires positive primary keys. These exclusions are counted in the
 metadata-only report; other invalid IDs and unresolved relationship endpoints
