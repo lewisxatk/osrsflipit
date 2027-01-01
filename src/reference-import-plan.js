@@ -134,7 +134,11 @@ function normalizeItem(record, updatedAt) {
     ge_limit: getInteger(record, 'ge_limit', ['ge_limit', 'geLimit', 'buy_limit'], errors),
     stackable: getBoolean(record, 'stackable', ['stackable'], errors),
     noted: getBoolean(record, 'noted', ['noted'], errors) ??
-      (record.kind === 'noted' ? 1 : record.kind === 'item' ? 0 : null),
+      (record.kind === 'noted'
+        ? 1
+        : ['item', 'placeholder', 'stack_variant', 'unnamed'].includes(record.kind)
+          ? 0
+          : null),
     // Do not collapse linked_id_item / linked_id_noted / placeholder IDs into
     // one ambiguous relationship. Preserve all source relationships in data_json.
     linked_id: getInteger(record, 'linked_id', ['linked_id'], errors),
