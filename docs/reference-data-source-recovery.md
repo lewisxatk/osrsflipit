@@ -102,9 +102,14 @@ DB-table and DB-row groups fall back to empty maps. The patch does not create
 or infer game facts and aborts if the pinned source no longer matches the
 expected expressions.
 
-The second full cache decode run validates that compatibility patch. The
-regular unit-test/build workflow does not substitute for the full integration
-run.
+The initial map failure was outside the required item/NPC data scope.
+The compatibility patch now returns immediately after item/NPC/object entity
+and relation decoding, leaving optional tables, sprites, guides and maps out
+of this first reference-data pipeline. The patch is applied only to the
+temporary pinned upstream checkout and fails closed if its expected source
+expressions change. The second full cache decode run validates this narrower
+core-data path. The regular unit-test/build workflow does not substitute for
+the full integration run.
 
 ## Status after this review
 
