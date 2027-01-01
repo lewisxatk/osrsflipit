@@ -216,37 +216,37 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The current application-code commit,
-`3299007cae61b82a36e1c12c8b5dac4d2f707774`, completed GitHub Actions run
-#412 (workflow run ID 53190657859): 221 tests passed, zero failed; the
+The latest application-code commit,
+`165327350cd9362624f57f289c995c272888d20b`, completed GitHub Actions run
+#419 (workflow run ID 53192058466): 239 tests passed, zero failed; the
 production build passed; and the versioned source/production bundle archive
-was uploaded successfully. Run #411 initially exposed an overly strict
-floating-point equality assertion in a new edge-case test; the calculation was
-adjusted to preserve existing decimal precision, and the complete run #412
-then passed.
+was packaged and uploaded successfully. This run includes the reference
+snapshot gate and its actual-payload count/digest comparison.
 
-The Cloudflare non-production branch build for the same commit completed
-successfully (build UUID
-`7a1cae1d-1a6f-4637-8b74-fd3c8bbacf5a`). Its preview URL is
+The latest documentation commit,
+`74a5c20a3f6eccb49ace8b54655361e3f41c5130`, is on the same Phase B branch.
+Its Cloudflare non-production branch preview build (UUID
+`5d989767-125f-48b9-b1ce-5d58a0644765`) was queued at the time of this
+checkpoint. Earlier previews on this branch completed successfully. The
+preview URL is
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-The trigger is `Deploy non-production branches`, excludes `main`, and uses
-`wrangler versions upload`. This is a branch preview, not the stable test
-Worker, and it does not prove live D1 routes are healthy.
+The branch build uses `npm run build` and `wrangler versions upload` and
+excludes `main`; this remains a non-production branch preview, not the stable
+test Worker or a live API smoke test.
 
-The successful build still reports existing frontend/tooling warnings:
+The successful GitHub build still reports existing frontend/tooling warnings:
 - esbuild reports a CSS syntax warning for a literal escaped newline before a
   Combat Studio selector in the combined CSS input.
 - Vite reports at least one minified JavaScript chunk larger than 500 kB.
 - The archive/dependency tooling reports Node deprecations for `punycode`
   and legacy `url.parse()`.
-These warnings did not fail the build and are not changed by this backend-only
-Phase B commit. They remain separate cleanup work.
+These warnings did not fail the build and are separate cleanup work.
 
-A fresh read-only test D1 audit reconfirmed:
+The test D1 status from the latest read-only audit remains:
 - `d1_writer_config` is `softLimit: 25000`, `mappingChunk: 100`,
   `marketSyncMs: 900000`.
 - `market_current` has 150 rows; none have non-zero high/low volume. Neither
-  volume column is NULL in these rows, so the stored values are zero rather
+  volume column is NULL in those rows, so the stored values are zero rather
   than missing.
 - `market_price_history`, `market_events`, and `market_hourly_stats`
   each have zero rows.
@@ -264,10 +264,17 @@ A fresh read-only test D1 audit reconfirmed:
   for the OSRSBox prayer source. The `osrs_monsters` and `osrs_prayers`
   tables remain empty.
 
+The reference-data source review is in
+`docs/reference-data-source-recovery.md`. It found an OSRSBox item sample
+last updated on 1 October 2024, a promising but resource-heavy cache-derived
+alternative, separate Wiki-only enrichment gaps and licensing constraints,
+and that the optional R2 destination cannot currently be used because R2 is
+not enabled in the Cloudflare account. No storage product was enabled.
+
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
 admin-auth smoke test has been completed. No sync endpoint was invoked and no
-additional D1 writes were made during this checkpoint.
+D1 writes were made during the source review or snapshot-gate work.
 
 ## Phase B acceptance status
 
