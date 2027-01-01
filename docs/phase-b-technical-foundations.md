@@ -68,6 +68,12 @@ results, and explicit required/optional failure reporting. A caller must check
 `complete` and `failedRequired` before advancing source cursors or committing
 any database changes.
 
+Cancellation is distinct from a source failure. An abort signal now cancels an
+active fetch, interrupts retry backoff, rejects the batch, and prevents workers
+from dequeuing more sources. This avoids a cancelled sync continuing to consume
+upstream requests in the background. Regression tests cover pre-aborted signals,
+cancellation during backoff, and cancellation with multiple requests in flight.
+
 Use these helpers for idempotent upstream reads only. Do not use them to replay
 POSTs, database writes, or other mutating operations. Keep per-source retry
 settings conservative and avoid concurrent retry storms.
@@ -171,19 +177,16 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest PR head,
-`171735f75e3b4b70cd6cfa707ee9f8ae6f1f17ca`, completed GitHub Actions run
-#404 (workflow run ID 53163038674): 210 tests passed, zero failed; the
-production build passed; and versioned source and production-site archives
-were packaged and uploaded. All job steps completed successfully. The
-application-code change set remains isolated to the earlier code-bearing
-commit `6fa413cb257599c8508d8ab533050c54b471f986`; the intervening commits
-only refreshed the verification documentation.
+The current PR head,
+`1aee49b8cb854738653371750a0944eadc1f85ee`, completed GitHub Actions run
+#406 (workflow run ID 53184848766): 214 tests passed, zero failed; the
+production build passed; and the versioned source/production bundle archive was
+uploaded successfully.
 
-Cloudflare's build for the latest PR head also completed successfully
-(build UUID `4a3b69dc-f22d-4975-afb6-7cd497b4cd49`, outcome `success`). Its
-trigger is named `Deploy non-production branches`, excludes `main`, and
-uses `wrangler versions upload`. It produced the branch preview at
+Cloudflare's build for the same commit completed successfully (build UUID
+`3fe24aba-dc78-48d7-9bb7-2d90bfc3229a`, outcome `success`). The configured
+trigger is `Deploy non-production branches`, excludes `main`, and uses
+`wrangler versions upload`. It produced the branch preview at
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
 This is a non-production branch preview, not the stable test Worker and not a
 production deployment; it does not prove that live D1 routes are healthy.
@@ -196,7 +199,12 @@ A fresh read-only test D1 audit reconfirmed:
   than missing.
 - `market_price_history`, `market_events`, and `market_hourly_stats`
   each have zero rows.
-- A normalized read-only SQL comparison matched all 53 expected `CREATE TABLE`/`CREATE INDEX` objects from migrations 0001–0006 against D1: 35 tables and 18 indexes, with zero missing, extra, or definition-mismatched objects. The `d1_migrations` ledger remains absent, so historical execution order is still unproven; no ledger entries were fabricated.
+- A normalized read-only SQL comparison matched all 53 expected
+  `CREATE TABLE`/`CREATE INDEX` objects from migrations 0001–0006 against
+  D1: 35 tables and 18 indexes, with zero missing, extra, or
+  definition-mismatched objects. The `d1_migrations` ledger remains absent,
+  so historical execution order is still unproven; no ledger entries were
+  fabricated.
 - The previous read-only integrity check returned `ok` for
   `PRAGMA quick_check`; `PRAGMA foreign_key_check` returned no violations.
 - One of six reference-data sources (prices) remains marked healthy; the other
@@ -205,11 +213,11 @@ A fresh read-only test D1 audit reconfirmed:
   for the OSRSBox prayer source. The `osrs_monsters` and `osrs_prayers`
   tables remain empty.
 
-The stable test URL and the generated branch-preview URLs could not be fetched
-from the available browser/network environment. Therefore no live HTTP, UI,
-or authentication smoke test is claimed. No sync endpoint was invoked and no
-additional D1 writes were made during this checkpoint.
-
+The stable test URL and the generated branch-preview URL could not be reached
+from the available browser/network environment (hostname resolution failed in
+the container check). Therefore no live HTTP, UI, or authentication smoke test
+is claimed. No sync endpoint was invoked and no additional D1 writes were made
+during this checkpoint.
 ## Phase B acceptance status
 
 The pure data-quality and resilience modules are implemented and CI-verified.
