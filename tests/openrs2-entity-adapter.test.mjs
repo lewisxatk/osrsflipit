@@ -39,6 +39,28 @@ const entities = () => [
     },
   },
   {
+    type: 'item',
+    id: 14032,
+    name: 'Abyssal whip',
+    kind: 'placeholder',
+    data: {
+      internalName: 'abyssal_whip_placeholder',
+      stackable: false,
+      tradeable: false,
+      grandExchangeable: false,
+    },
+  },
+  {
+    type: 'npc',
+    id: 100,
+    name: null,
+    kind: 'shell',
+    data: {
+      internalName: 'abyssal_demon_shell',
+      size: 1,
+    },
+  },
+  {
     type: 'npc',
     id: 415,
     name: 'Abyssal demon',
@@ -202,6 +224,30 @@ test('ignores object entities and relations without dropping item/NPC completene
   assert.equal(result.accepted, true);
   assert.equal(result.itemCount, 2);
   assert.equal(result.npcCount, 1);
+});
+
+test('blocks relationships whose target entity is absent from the decoded snapshot', () => {
+  const result = adaptOpenRs2EntitiesForReferenceImport({
+    entities: entities(),
+    relations: [{ type: 'item', from: 4151, relation: 'noted_form', to: 999999 }],
+  });
+  assert.equal(result.accepted, false);
+  assert.ok(result.reasons.some(reason => reason.code === 'relation_target_missing'));
+});
+
+test('keeps entity identity fields authoritative over unexpected nested data keys', () => {
+  const source = entities();
+  source[0].data.id = 999;
+  source[0].data.name = 'Incorrect name';
+  source[0].data.kind = 'noted';
+  const result = adaptOpenRs2EntitiesForReferenceImport({
+    entities: source,
+    relations: [],
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.items[0].id, 4151);
+  assert.equal(result.items[0].name, 'Abyssal whip');
+  assert.equal(result.items[0].kind, 'item');
 });
 
 test('rejects non-array cache decoder outputs', () => {
