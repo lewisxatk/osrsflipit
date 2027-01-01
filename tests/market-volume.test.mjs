@@ -4,6 +4,7 @@ import {
   joinLatestWithHourlyVolume,
   assessVolumeCoverage,
   buildHourlyHistoryRows,
+  volumeWeightedHourlyPrice,
 } from '../src/market-volume.js';
 
 const latest = {
@@ -79,7 +80,41 @@ test('coverage gate requires complete pairs, minimum item count and minimum cove
   assert.equal(fail.reliable, false);
 });
 
-test('builds compact hourly history with seconds converted to milliseconds', () => {
+test('computes a volume-weighted average instead of biasing history to the low side', () => {
+  const price = volumeWeightedHourlyPrice({
+    avgHighPrice: 1251000.5,
+    highPriceVolume: 12,
+    avgLowPrice: 1244000.25,
+    lowPriceVolume: 18,
+  });
+  assert.equal(price, 1246800.35);
+});
+
+test('a zero-volume side contributes zero weight and need not have an average price', () => {
+  assert.equal(volumeWeightedHourlyPrice({
+    avgHighPrice: null,
+    highPriceVolume: 0,
+    avgLowPrice: 2410,
+    lowPriceVolume: 5,
+  }), 2410);
+});
+
+test('rejects zero total volume and positive-volume sides without average prices', () => {
+  assert.equal(volumeWeightedHourlyPrice({
+    avgHighPrice: 100,
+    highPriceVolume: 0,
+    avgLowPrice: 90,
+    lowPriceVolume: 0,
+  }), null);
+  assert.equal(volumeWeightedHourlyPrice({
+    avgHighPrice: null,
+    highPriceVolume: 2,
+    avgLowPrice: 90,
+    lowPriceVolume: 3,
+  }), null);
+});
+
+test('builds compact hourly history with weighted price and seconds converted to milliseconds', () => {
   const complete = { ...hourly, data: {
     '4151': hourly.data['4151'],
     '995': hourly.data['995'],
@@ -89,8 +124,19 @@ test('builds compact hourly history with seconds converted to milliseconds', () 
   assert.equal(rows[0].capturedAt, 1700000000000);
   const whip = rows.find(row => row.itemId === 4151);
   assert.ok(whip);
+  assert.equal(whip.price, 1246800);
   assert.equal(whip.volume, 30);
   assert.equal(whip.source, 'osrs-wiki-1h');
+});
+
+test('omits history rows when only one positive-volume side has a valid average price', () => {
+  const rows = buildHourlyHistoryRows({
+    timestamp: hourly.timestamp,
+    data: {
+      '4151': { avgHighPrice: null, highPriceVolume: 4, avgLowPrice: 100, lowPriceVolume: 3 },
+    },
+  });
+  assert.deepEqual(rows, []);
 });
 
 test('rejects malformed, missing and zero timestamps plus invalid IDs/prices', () => {
