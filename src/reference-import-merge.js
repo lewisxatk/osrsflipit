@@ -129,10 +129,20 @@ export function mergeReferenceImportRows({
     }
 
     if (incomingData && existingData) {
+      const mergedData = { ...existingData };
+      for (const [key, value] of Object.entries(incomingData)) {
+        if (!Object.prototype.hasOwnProperty.call(existingData, key)) {
+          mergedData[key] = value;
+        } else if (value === null && existingData[key] !== null && existingData[key] !== undefined) {
+          preservedJsonKeyCount += 1;
+        } else {
+          mergedData[key] = value;
+        }
+      }
       for (const key of Object.keys(existingData)) {
         if (!Object.prototype.hasOwnProperty.call(incomingData, key)) preservedJsonKeyCount += 1;
       }
-      merged.data_json = canonicalizeReferenceJson({ ...existingData, ...incomingData });
+      merged.data_json = canonicalizeReferenceJson(mergedData);
     } else if (incomingData) {
       merged.data_json = canonicalizeReferenceJson(incomingData);
     } else if (existingData) {
