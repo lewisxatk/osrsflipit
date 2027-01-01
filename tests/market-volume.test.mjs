@@ -19,10 +19,11 @@ const hourly = {
   data: {
     '4151': { avgHighPrice: 1251000.5, highPriceVolume: 12, avgLowPrice: 1244000.25, lowPriceVolume: 18 },
     '995': { avgHighPrice: 2490, highPriceVolume: 0, avgLowPrice: 2410, lowPriceVolume: 5 },
+    '1127': { avgHighPrice: 9000, highPriceVolume: 7 },
   },
 };
 
-test('joins latest instant prices to hourly averages and real trade volumes by item ID', () => {
+test('joins latest instant prices to hourly averages and complete trade volumes by item ID', () => {
   const joined = joinLatestWithHourlyVolume(latest, hourly);
   assert.equal(joined['4151'].high, 1250000);
   assert.equal(joined['4151'].avgHighPrice, 1251000.5);
@@ -31,21 +32,33 @@ test('joins latest instant prices to hourly averages and real trade volumes by i
 });
 
 test('does not turn a missing volume record into a false zero-volume observation', () => {
-  const joined = joinLatestWithHourlyVolume(latest, hourly);
+  const joined = joinLatestWithHourlyVolume(latest, { timestamp: hourly.timestamp, data: {} });
   assert.equal(joined['1127'].totalVolume, null);
   assert.equal(joined['1127'].volumeKnown, false);
 });
 
-test('preserves a genuine zero on one side when the other side has volume', () => {
+test('does not treat a partial high/low volume pair as a complete total', () => {
   const joined = joinLatestWithHourlyVolume(latest, hourly);
+  assert.equal(joined['1127'].highPriceVolume, 7);
+  assert.equal(joined['1127'].lowPriceVolume, null);
+  assert.equal(joined['1127'].totalVolume, null);
+  assert.equal(joined['1127'].volumeKnown, false);
+});
+
+test('preserves genuine zero volume when both sides are present', () => {
+  const zero = { timestamp: hourly.timestamp, data: {
+    '995': { highPriceVolume: 0, lowPriceVolume: 5 },
+  } };
+  const joined = joinLatestWithHourlyVolume(latest, zero);
   assert.equal(joined['995'].highPriceVolume, 0);
   assert.equal(joined['995'].lowPriceVolume, 5);
   assert.equal(joined['995'].totalVolume, 5);
 });
 
-test('coverage gate requires both minimum item count and minimum coverage', () => {
+test('coverage gate requires complete pairs, minimum item count and minimum coverage', () => {
   const broadLatest = { data: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [String(i + 1), { high: 1 }])) };
   const broadHourly = { data: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(i + 1), { highPriceVolume: 1, lowPriceVolume: 1 }])) };
+  broadHourly.data['21'] = { highPriceVolume: 1 };
   const pass = assessVolumeCoverage(broadLatest, broadHourly, { minimumItems: 10, minimumCoverage: 0.05 });
   const fail = assessVolumeCoverage(broadLatest, broadHourly, { minimumItems: 25, minimumCoverage: 0.05 });
   assert.equal(pass.reliable, true);
@@ -54,7 +67,11 @@ test('coverage gate requires both minimum item count and minimum coverage', () =
 });
 
 test('builds compact hourly history with seconds converted to milliseconds', () => {
-  const rows = buildHourlyHistoryRows(hourly, { 4151: { name: 'Abyssal whip' } });
+  const complete = { ...hourly, data: {
+    '4151': hourly.data['4151'],
+    '995': hourly.data['995'],
+  } };
+  const rows = buildHourlyHistoryRows(complete, { 4151: { name: 'Abyssal whip' } });
   assert.equal(rows.length, 2);
   assert.equal(rows[0].capturedAt, 1700000000000);
   const whip = rows.find(row => row.itemId === 4151);
@@ -65,14 +82,14 @@ test('builds compact hourly history with seconds converted to milliseconds', () 
 
 test('rejects malformed timestamps and invalid IDs/prices', () => {
   assert.deepEqual(buildHourlyHistoryRows({ data: { '1': { avgLowPrice: 10, lowPriceVolume: 2 } } }), []);
-  assert.deepEqual(buildHourlyHistoryRows({ timestamp: 10, data: { nope: { avgLowPrice: 10, lowPriceVolume: 2 }, '2': { avgLowPrice: 0, lowPriceVolume: 2 } } }), []);
+  assert.deepEqual(buildHourlyHistoryRows({ timestamp: 10, data: { nope: { avgLowPrice: 10, highPriceVolume: 1, lowPriceVolume: 2 }, '2': { avgLowPrice: 0, highPriceVolume: 1, lowPriceVolume: 2 } } }), []);
 });
 
 test('uses Europe/London hour buckets rather than UTC during British Summer Time', () => {
   const summerTimestamp = Date.UTC(2023, 6, 1, 12, 0, 0) / 1000;
   const rows = buildHourlyHistoryRows({
     timestamp: summerTimestamp,
-    data: { '4151': { avgLowPrice: 100, lowPriceVolume: 1 } },
+    data: { '4151': { avgLowPrice: 100, highPriceVolume: 1, lowPriceVolume: 2 } },
   });
   assert.equal(rows[0].localHour, 13);
 });
