@@ -1,0 +1,207 @@
+import { mergeReferenceImportRows } from './reference-import-merge.js';
+import { planReferenceImportDay } from './reference-import-cursor.js';
+import { referenceImportTargets } from './reference-import-plan.js';
+import {
+  prepareReferenceImportTransaction,
+  verifyReferenceImportTransactionResults,
+} from './reference-import-transaction.js';
+import { canonicalizeReferenceJson } from './reference-snapshot-measure.js';
+
+const META_KEYS = [
+  'd1_write_budget',
+  'd1_writer_config',
+  'reference_import_checkpoint',
+  'reference_import_reservation',
+];
+
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const issue = (code, details = {}) => ({ code, ...details });
+
+function rowsFromResult(result) {
+  if (Array.isArray(result)) return result;
+  if (isRecord(result) && Array.isArray(result.results)) return result.results;
+  return null;
+}
+
+function parseMetaValue(row, key, reasons) {
+  if (!row) return null;
+  try {
+    const value = JSON.parse(row.value);
+    if (!isRecord(value)) throw new Error('Expected a JSON object.');
+    return value;
+  } catch {
+    reasons.push(issue('meta_json_invalid', { key }));
+    return null;
+  }
+}
+
+async function readMeta(db) {
+  const placeholders = META_KEYS.map(() => '?').join(', ');
+  const result = await db.prepare(
+    'SELECT key, value FROM data_meta WHERE key IN (' + placeholders + ')'
+  ).bind(...META_KEYS).all();
+  const rows = rowsFromResult(result);
+  if (!rows) return { accepted: false, reasons: [issue('meta_query_result_invalid')] };
+  const byKey = new Map(rows.map(row => [row.key, row]));
+  const reasons = [];
+  const budget = parseMetaValue(byKey.get('d1_write_budget'), 'd1_write_budget', reasons);
+  const config = parseMetaValue(byKey.get('d1_writer_config'), 'd1_writer_config', reasons);
+  const checkpointRow = byKey.get('reference_import_checkpoint') ?? null;
+  const checkpoint = parseMetaValue(checkpointRow, 'reference_import_checkpoint', reasons);
+  const reservation = parseMetaValue(byKey.get('reference_import_reservation'), 'reference_import_reservation', reasons);
+  if (!budget) reasons.push(issue('write_budget_missing'));
+  if (!config) reasons.push(issue('writer_config_missing'));
+  if (reasons.length) return { accepted: false, reasons };
+  return {
+    accepted: true,
+    budget,
+    config,
+    checkpoint,
+    checkpointJson: checkpointRow?.value ?? null,
+    reservation,
+  };
+}
+
+async function readExistingRows(db, dataset, rows) {
+  const target = referenceImportTargets[dataset];
+  const idColumn = dataset === 'items' ? 'item_id' : 'npc_id';
+  const columns = [...target.columns];
+  const ids = rows.map(row => row[idColumn]);
+  const placeholders = ids.map(() => '?').join(', ');
+  const sql = 'SELECT ' + columns.join(', ') + ' FROM ' + target.table +
+    ' WHERE ' + idColumn + ' IN (' + placeholders + ')';
+  const result = await db.prepare(sql).bind(...ids).all();
+  return rowsFromResult(result);
+}
+
+/**
+ * Prepare and execute exactly one bounded import batch against a D1Database.
+ *
+ * This is intentionally not wired into the deployed Worker. The caller must
+ * supply the test-only D1 binding and already-preflighted item/NPC row arrays.
+ * A single D1Database.batch call atomically reserves budget, upserts rows and
+ * advances the checkpoint. No rows outside the supplied batch are touched.
+ */
+export async function executeNextReferenceImportBatch({
+  db,
+  revision,
+  items,
+  npcs,
+  nowMs = Date.now(),
+  batchSize = 100,
+} = {}) {
+  if (!db || typeof db.prepare !== 'function' || typeof db.batch !== 'function') {
+    return { accepted: false, status: 'blocked', reasons: [issue('d1_binding_invalid')] };
+  }
+  if (!Number.isSafeInteger(nowMs) || nowMs <= 0) {
+    return { accepted: false, status: 'blocked', reasons: [issue('clock_invalid')] };
+  }
+
+  const state = await readMeta(db);
+  if (!state.accepted) return { accepted: false, status: 'blocked', reasons: state.reasons };
+
+  if (state.reservation?.status === 'reserved') {
+    return { accepted: false, status: 'blocked', reasons: [issue('another_import_batch_reserved')] };
+  }
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  if (state.budget.day !== today) {
+    return { accepted: false, status: 'blocked', reasons: [issue('budget_day_mismatch', {
+      budgetDay: state.budget.day,
+      currentDay: today,
+    })] };
+  }
+  if (!Number.isSafeInteger(state.budget.writes) || state.budget.writes < 0 ||
+      !Number.isSafeInteger(state.config.softLimit)) {
+    return { accepted: false, status: 'blocked', reasons: [issue('budget_state_invalid')] };
+  }
+
+  const plan = planReferenceImportDay({
+    revision,
+    items,
+    npcs,
+    cursor: state.checkpoint,
+    dailyWrites: state.budget.writes,
+    softLimit: state.config.softLimit,
+    batchSize,
+  });
+  if (!plan.accepted) {
+    return { accepted: false, status: 'blocked', reasons: plan.reasons };
+  }
+  if (plan.batches.length === 0) {
+    return {
+      accepted: true,
+      status: plan.status,
+      rowsWritten: 0,
+      remainingRows: plan.remainingRows,
+      cursor: state.checkpoint,
+    };
+  }
+
+  const batch = plan.batches[0];
+  const existingRows = await readExistingRows(db, batch.dataset, batch.rows);
+  if (!existingRows) {
+    return { accepted: false, status: 'blocked', reasons: [issue('existing_rows_query_invalid')] };
+  }
+  const mergeResult = mergeReferenceImportRows({
+    dataset: batch.dataset,
+    incomingRows: batch.rows,
+    existingRows,
+  });
+  if (!mergeResult.accepted) {
+    return { accepted: false, status: 'blocked', reasons: mergeResult.reasons };
+  }
+
+  const runId = revision + ':' + batch.dataset + ':' + batch.startIndex + '-' + batch.endIndex + ':' + today;
+  const transaction = prepareReferenceImportTransaction({
+    dataset: batch.dataset,
+    mergeResult,
+    runId,
+    revision,
+    day: today,
+    expectedCheckpointJson: state.checkpointJson,
+    nextCursor: batch.cursorAfter,
+    softLimit: state.config.softLimit,
+    updatedAt: nowMs,
+  });
+  if (!transaction.accepted) {
+    return { accepted: false, status: 'blocked', reasons: transaction.reasons };
+  }
+
+  let results;
+  try {
+    const statements = transaction.statements.map(statement =>
+      db.prepare(statement.sql).bind(...statement.values)
+    );
+    results = await db.batch(statements);
+  } catch {
+    // D1Database.batch is atomic; a thrown statement rolls the transaction back.
+    return { accepted: false, status: 'failed', reasons: [issue('d1_atomic_batch_failed')] };
+  }
+
+  const verified = verifyReferenceImportTransactionResults(results, transaction.writeCount);
+  if (!verified.accepted && verified.status === 'uncertain') {
+    const refreshed = await readMeta(db);
+    if (refreshed.accepted && refreshed.checkpointJson === canonicalizeReferenceJson(batch.cursorAfter)) {
+      return {
+        accepted: true,
+        status: 'committed_reconciled',
+        dataset: batch.dataset,
+        rowsWritten: transaction.writeCount,
+        remainingRows: items.length - batch.cursorAfter.itemsIndex + npcs.length - batch.cursorAfter.npcsIndex,
+        cursor: batch.cursorAfter,
+      };
+    }
+  }
+  if (!verified.accepted) {
+    return { accepted: false, status: verified.status, reasons: [issue(verified.reason)] };
+  }
+
+  return {
+    accepted: true,
+    status: 'batch_committed',
+    dataset: batch.dataset,
+    rowsWritten: verified.rowsWritten,
+    remainingRows: items.length - batch.cursorAfter.itemsIndex + npcs.length - batch.cursorAfter.npcsIndex,
+    cursor: batch.cursorAfter,
+  };
+}
