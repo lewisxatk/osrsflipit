@@ -2,6 +2,16 @@ name: Build OpenRS2 reference snapshot report
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - phase-b/technical-foundations
+    paths:
+      - '.github/workflows/openrs2-snapshot.yml'
+      - 'scripts/run-openrs2-cache-build.mjs'
+      - 'src/openrs2-cache.js'
+      - 'src/openrs2-entity-adapter.js'
+      - 'src/openrs2-snapshot-report.js'
+      - 'src/reference-snapshot-measure.js'
 
 permissions:
   contents: read
