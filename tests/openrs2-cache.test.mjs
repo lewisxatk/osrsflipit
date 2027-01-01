@@ -62,6 +62,18 @@ test('rejects invalid disk stores and incomplete index/group uploads', () => {
   assert.ok(codes.includes('cache_groups_incomplete'));
 });
 
+test('rejects impossible calendar dates and non-UTC timestamp formats', () => {
+  for (const timestamp of [
+    '2027-02-30T12:00:00Z',
+    '2027-01-01T12:00:00+01:00',
+    '2027-01-01',
+  ]) {
+    const result = inspectOpenRs2Cache(complete({ timestamp }));
+    assert.equal(result.complete, false);
+    assert.ok(result.reasons.some(reason => reason.code === 'cache_timestamp_invalid'));
+  }
+});
+
 test('rejects empty/invalid metadata counts and invalid build/timestamp fields', () => {
   const invalid = inspectOpenRs2Cache(complete({
     indexes: 0,
