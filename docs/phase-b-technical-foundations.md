@@ -27,6 +27,11 @@ The market adapter deliberately keeps the OSRS Wiki Prices API feeds distinct:
 - API timestamps are Unix seconds. The adapter converts to milliseconds for
   the existing history timestamp convention and derives the local hour using
   the Europe/London 00–23 clock, including daylight-saving transitions.
+- The single hourly history price is volume-weighted across the two transaction
+  sides. A side with zero volume contributes no weight; if a side has positive
+  volume but lacks a usable average price, or if combined volume is zero, the
+  history row is omitted rather than inventing a midpoint or selecting the low
+  side by default.
 
 The test database schema was checked read-only. It already contains
 `market_current`, `market_events`, `market_price_history`,
@@ -67,6 +72,17 @@ Use these helpers for idempotent upstream reads only. Do not use them to replay
 POSTs, database writes, or other mutating operations. Keep per-source retry
 settings conservative and avoid concurrent retry storms.
 
+`src/market-crash-candidate.js` adds a conservative, pure candidate gate for
+historical price-drop analysis. It requires a minimum observation count and
+history span, recent observations without excessive gaps, sufficient volume
+coverage, a fresh latest observation, a configured drop from the prior window
+peak, a still-falling latest price, and a recent volume surge over a median
+baseline. Rejections carry explicit reasons. The result is labelled a
+**candidate**, not proof of manipulation or a confirmed crash. The default
+thresholds are provisional and must be calibrated with real historical data
+and backtests before any live signal is enabled. This helper is not connected
+to the deployed Worker.
+
 ## D1 write accounting
 
 `src/d1-write-budget.js` reads D1's per-query `meta.rows_written` value and
@@ -101,6 +117,11 @@ https://developers.cloudflare.com/d1/observability/metrics-analytics/
 `src/migration-audit.js` compares repository migration names, the presence of
 the D1 migration ledger, recorded migration names and observed schema objects.
 It never executes SQL and never authorizes automatic migration application.
+
+The migration audit helper was intentionally tightened so it never returns
+automatic-apply permission, even when the ledger appears clean. It is an
+assessment tool only; migration execution always remains a separate reviewed
+operation.
 
 The test database did not contain a `d1_migrations` table even though the
 existing application tables and the current market-history table were already
