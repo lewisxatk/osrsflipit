@@ -8,20 +8,59 @@ function blocked(stage, reasons, sourceSelection = null) {
 }
 
 /** Build a metadata-only report from a completed isolated OpenRS2 decode. */
+const DEFAULT_MAX_SOURCE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const DEFAULT_MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
+
 export function buildOpenRs2SnapshotReport({
   selection, databaseMeta, integrityCheck, foreignKeyViolations = [],
   entities, relations, decoderExitCode, upstreamCommit,
+  nowMs = Date.now(),
+  maxSourceAgeMs = DEFAULT_MAX_SOURCE_AGE_MS,
+  maxFutureSkewMs = DEFAULT_MAX_FUTURE_SKEW_MS,
 } = {}) {
   if (!isRecord(selection) || !isRecord(selection.revision) ||
       !isRecord(selection.selected) || typeof selection.generatedAt !== 'string') {
     return blocked('source_selection', [{ code: 'source_selection_invalid' }]);
   }
 
+  const rejectedReasonCounts = {};
+  for (const rejected of Array.isArray(selection.rejected) ? selection.rejected : []) {
+    for (const reason of Array.isArray(rejected.reasons) ? rejected.reasons : []) {
+      if (typeof reason.code === 'string') {
+        rejectedReasonCounts[reason.code] = (rejectedReasonCounts[reason.code] ?? 0) + 1;
+      }
+    }
+  }
   const sourceSelection = {
     revision: selection.revision,
     generatedAt: selection.generatedAt,
     rejectedCacheCount: Array.isArray(selection.rejected) ? selection.rejected.length : 0,
+    rejectedReasonCounts,
   };
+
+  if (!Number.isSafeInteger(nowMs) || !Number.isSafeInteger(maxSourceAgeMs) ||
+      maxSourceAgeMs <= 0 || !Number.isSafeInteger(maxFutureSkewMs) || maxFutureSkewMs < 0) {
+    return blocked('source_freshness', [{ code: 'source_freshness_config_invalid' }], sourceSelection);
+  }
+  const sourceTimestampMs = Date.parse(selection.generatedAt);
+  if (!Number.isFinite(sourceTimestampMs)) {
+    return blocked('source_freshness', [{ code: 'source_timestamp_invalid' }], sourceSelection);
+  }
+  const sourceAgeMs = nowMs - sourceTimestampMs;
+  if (sourceAgeMs > maxSourceAgeMs) {
+    return blocked('source_freshness', [{
+      code: 'source_snapshot_stale',
+      ageMs: sourceAgeMs,
+      maxAgeMs: maxSourceAgeMs,
+    }], sourceSelection);
+  }
+  if (sourceAgeMs < -maxFutureSkewMs) {
+    return blocked('source_freshness', [{
+      code: 'source_timestamp_in_future',
+      futureSkewMs: -sourceAgeMs,
+      maxFutureSkewMs,
+    }], sourceSelection);
+  }
 
   if (decoderExitCode !== 0) {
     return blocked('decoder_completion', [{ code: 'decoder_process_failed' }], sourceSelection);
@@ -68,6 +107,15 @@ export function buildOpenRs2SnapshotReport({
     source: 'openrs2-cache',
     sourceRevision: selection.revision,
     sourceGeneratedAt: selection.generatedAt,
+    sourceSelection: {
+      rejectedCacheCount: sourceSelection.rejectedCacheCount,
+      rejectedReasonCounts,
+    },
+    sourceFreshness: {
+      ageMs: sourceAgeMs,
+      maxAgeMs: maxSourceAgeMs,
+      accepted: true,
+    },
     decoder: {
       repository: 'osrs-api/osrs-api',
       commit: upstreamCommit,
