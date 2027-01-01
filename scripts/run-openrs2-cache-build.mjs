@@ -114,7 +114,24 @@ async function main() {
     headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error('OpenRS2 caches.json returned HTTP ' + response.status);
-  const selection = selectLatestCompleteOpenRs2Cache(await response.json());
+  const cacheList = await response.json();
+  const recentOsrsCandidates = cacheList
+    .filter(cache => cache && cache.game === 'oldschool' && cache.environment === 'live' && cache.language === 'en')
+    .sort((left, right) => Number(right.id) - Number(left.id))
+    .slice(0, 20)
+    .map(cache => ({
+      id: cache.id,
+      scope: cache.scope,
+      timestamp: cache.timestamp,
+      diskStoreValid: cache.disk_store_valid,
+      indexes: cache.indexes,
+      validIndexes: cache.valid_indexes,
+      groups: cache.groups,
+      validGroups: cache.valid_groups,
+      builds: Array.isArray(cache.builds) ? cache.builds.map(build => build.major) : [],
+    }));
+  console.log('Recent live English OSRS cache metadata: ' + JSON.stringify(recentOsrsCandidates));
+  const selection = selectLatestCompleteOpenRs2Cache(cacheList);
   if (!selection.selected) throw new Error('No complete live English OSRS cache was found: ' + JSON.stringify(selection.reasons));
   const rejectedReasonCounts = selection.rejected.reduce((counts, entry) => {
     for (const reason of entry.reasons) counts[reason.code] = (counts[reason.code] ?? 0) + 1;
