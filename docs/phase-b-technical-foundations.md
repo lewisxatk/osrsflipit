@@ -149,6 +149,17 @@ cross-dataset relationships and review the dry-run diff before any D1 write.
 Tests cover schema drift, duplicate IDs, aliases, null-vs-zero semantics,
 canonical raw-data retention, deterministic sorting and batch limits.
 
+`src/reference-import-prepare.js` composes the preceding helpers into one
+write-free preparation path. It requires the upstream adapter to explicitly
+report `sourceComplete: true`, measures the supplied dataset arrays itself,
+builds the snapshot manifest from those exact arrays, runs the freshness and
+checksum gate, and only then builds the selected item/NPC import plan. It also
+requires the selected dataset family to be in the caller's required family
+list. A missing required family fails at the snapshot gate before any plan is
+created. The caller remains responsible for deriving `sourceComplete` from
+the upstream source's documented completeness metadata; this helper cannot
+independently prove the remote source is complete.
+
 `src/market-crash-candidate.js` adds a conservative, pure candidate gate for
 historical price-drop analysis. It requires a minimum observation count and
 history span, recent observations without excessive gaps, sufficient volume
