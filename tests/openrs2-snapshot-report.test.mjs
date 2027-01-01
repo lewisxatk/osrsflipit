@@ -29,6 +29,9 @@ test('creates a metadata-only report for a complete, revision-matched decode', (
   assert.equal(result.report.counts.items, 2);
   assert.equal(result.report.counts.npcs, 1);
   assert.equal(result.report.counts.relations, 1);
+  assert.equal(result.report.counts.sourceRelations, 1);
+  assert.deepEqual(result.report.counts.excludedSentinelEntities, { items: 0, npcs: 0 });
+  assert.equal(result.report.counts.excludedSentinelRelations, 0);
   assert.equal(result.report.datasets.items.recordCount, 2);
   assert.match(result.report.datasets.items.sha256, /^[a-f0-9]{64}$/);
   assert.equal(result.report.rawDataPublished, false);
