@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  joinLatestWithHourlyVolume,
+  assessVolumeCoverage,
+  buildHourlyHistoryRows,
+} from '../src/market-volume.js';
+
+const latest = {
+  data: {
+    '4151': { high: 1250000, highTime: 1700000100, low: 1245000, lowTime: 1700000000 },
+    '995': { high: 2500, highTime: 1700000100, low: 2400, lowTime: 1700000000 },
+    '1127': { high: 9000, highTime: 1700000100, low: 8500, lowTime: 1700000000 },
+  },
+};
+
+const hourly = {
+  timestamp: 1700000000,
+  data: {
+    '4151': { avgHighPrice: 1251000.5, highPriceVolume: 12, avgLowPrice: 1244000.25, lowPriceVolume: 18 },
+    '995': { avgHighPrice: 2490, highPriceVolume: 0, avgLowPrice: 2410, lowPriceVolume: 5 },
+  },
+};
+
+test('joins latest instant prices to hourly averages and real trade volumes by item ID', () => {
+  const joined = joinLatestWithHourlyVolume(latest, hourly);
+  assert.equal(joined['4151'].high, 1250000);
+  assert.equal(joined['4151'].avgHighPrice, 1251000.5);
+  assert.equal(joined['4151'].totalVolume, 30);
+  assert.equal(joined['4151'].volumeKnown, true);
+});
+
+test('does not turn a missing volume record into a false zero-volume observation', () => {
+  const joined = joinLatestWithHourlyVolume(latest, hourly);
+  assert.equal(joined['1127'].totalVolume, null);
+  assert.equal(joined['1127'].volumeKnown, false);
+});
+
+test('preserves a genuine zero on one side when the other side has volume', () => {
+  const joined = joinLatestWithHourlyVolume(latest, hourly);
+  assert.equal(joined['995'].highPriceVolume, 0);
+  assert.equal(joined['995'].lowPriceVolume, 5);
+  assert.equal(joined['995'].totalVolume, 5);
+});
+
+test('coverage gate requires both minimum item count and minimum coverage', () => {
+  const broadLatest = { data: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [String(i + 1), { high: 1 }])) };
+  const broadHourly = { data: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(i + 1), { highPriceVolume: 1, lowPriceVolume: 1 }])) };
+  const pass = assessVolumeCoverage(broadLatest, broadHourly, { minimumItems: 10, minimumCoverage: 0.05 });
+  const fail = assessVolumeCoverage(broadLatest, broadHourly, { minimumItems: 25, minimumCoverage: 0.05 });
+  assert.equal(pass.reliable, true);
+  assert.equal(pass.coverage, 0.1);
+  assert.equal(fail.reliable, false);
+});
+
+test('builds compact hourly history with seconds converted to milliseconds', () => {
+  const rows = buildHourlyHistoryRows(hourly, { 4151: { name: 'Abyssal whip' } });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].capturedAt, 1700000000000);
+  assert.equal(rows[0].itemId, 4151);
+  assert.equal(rows[0].volume, 30);
+  assert.equal(rows[0].source, 'osrs-wiki-1h');
+});
+
+test('rejects malformed timestamps and invalid IDs/prices', () => {
+  assert.deepEqual(buildHourlyHistoryRows({ data: { '1': { avgLowPrice: 10, lowPriceVolume: 2 } } }), []);
+  assert.deepEqual(buildHourlyHistoryRows({ timestamp: 10, data: { nope: { avgLowPrice: 10, lowPriceVolume: 2 }, '2': { avgLowPrice: 0, lowPriceVolume: 2 } } }), []);
+});
