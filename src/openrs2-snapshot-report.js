@@ -1,5 +1,7 @@
 import { adaptOpenRs2EntitiesForReferenceImport } from './openrs2-entity-adapter.js';
 import { measureReferenceDatasets } from './reference-snapshot-measure.js';
+import { prepareReferenceImport } from './reference-import-prepare.js';
+import { referenceImportTargets } from './reference-import-plan.js';
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -102,6 +104,46 @@ export function buildOpenRs2SnapshotReport({
     return blocked('decoder_provenance', [{ code: 'upstream_commit_missing' }], sourceSelection);
   }
 
+  const datasets = { items: adapted.items, npcs: adapted.npcs };
+  const schemaColumns = {
+    osrs_items: [...referenceImportTargets.items.columns],
+    osrs_npcs: [...referenceImportTargets.npcs.columns],
+  };
+  const importPlans = {};
+  for (const dataset of ['items', 'npcs']) {
+    const prepared = prepareReferenceImport({
+      source: 'openrs2-cache',
+      revision: 'build-' + selection.revision.build + '-cache-' + selection.revision.id,
+      generatedAt: selection.generatedAt,
+      sourceComplete: true,
+      datasets,
+      requiredDatasets: ['items', 'npcs'],
+      dataset,
+      schemaColumns,
+      updatedAt: nowMs,
+      batchSize: 100,
+      maxRecords: 50_000,
+      nowMs,
+      maxAgeMs: maxSourceAgeMs,
+      maxFutureSkewMs,
+    });
+    if (!prepared.accepted) {
+      return blocked('import_preflight', [{
+        dataset,
+        stage: prepared.stage,
+        reasons: prepared.reasons,
+      }], sourceSelection);
+    }
+    importPlans[dataset] = {
+      accepted: true,
+      table: prepared.importPlan.table,
+      recordCount: prepared.importPlan.recordCount,
+      rowCount: prepared.importPlan.rows.length,
+      chunkCount: prepared.importPlan.chunks.length,
+      batchSize: prepared.importPlan.batchSize,
+    };
+  }
+
   const report = {
     schemaVersion: 1,
     source: 'openrs2-cache',
@@ -124,6 +166,11 @@ export function buildOpenRs2SnapshotReport({
       foreignKeyViolations: 0,
     },
     datasets: { items: measurements.items, npcs: measurements.npcs },
+    importPreflight: {
+      schemaSource: 'repository-migration-contract',
+      liveD1SchemaVerified: false,
+      datasets: importPlans,
+    },
     counts: {
       items: adapted.itemCount,
       npcs: adapted.npcCount,
