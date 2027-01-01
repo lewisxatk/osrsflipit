@@ -104,9 +104,9 @@ test('adapts cache-derived item and NPC entities into deterministic reference re
   });
   assert.equal(result.accepted, true);
   assert.equal(result.status, 'ready_for_preflight');
-  assert.equal(result.itemCount, 2);
-  assert.equal(result.npcCount, 1);
-  assert.deepEqual(result.items.map(row => row.id), [4151, 4152]);
+  assert.equal(result.itemCount, 3);
+  assert.equal(result.npcCount, 2);
+  assert.deepEqual(result.items.map(row => row.id), [4151, 4152, 14032]);
   assert.equal(result.items[0].cost, 120001);
   assert.equal(result.npcs[0].combatLevel, 124);
   assert.equal(result.npcs[0].attack, 97);
@@ -125,7 +125,8 @@ test('preserves source kind, original nested data and typed relationships', () =
     { relation: 'noted_form', id: 4152 },
     { relation: 'placeholder', id: 14032 },
   ]);
-  assert.deepEqual(result.npcs[0].relationships, [
+  const demon = result.npcs.find(row => row.id === 415);
+  assert.deepEqual(demon.relationships, [
     { relation: 'transforms_from', id: 100, condition: { varbit: 7, value: 1 } },
   ]);
 });
@@ -142,7 +143,7 @@ test('feeds adapted cache entities into the existing D1 item import preflight', 
     updatedAt: 1_798_819_200_000,
   });
   assert.equal(plan.accepted, true);
-  assert.deepEqual(plan.rows.map(row => row.item_id), [4151, 4152]);
+  assert.deepEqual(plan.rows.map(row => row.item_id), [4151, 4152, 14032]);
   assert.equal(plan.rows[0].value, 120001);
   assert.equal(plan.rows[0].noted, 0);
   assert.equal(plan.rows[1].noted, 1);
@@ -165,13 +166,14 @@ test('maps cache NPC combat fields into the existing osrs_npcs columns', () => {
     updatedAt: 1_798_819_200_000,
   });
   assert.equal(plan.accepted, true);
-  assert.equal(plan.rows[0].combat_level, 124);
-  assert.equal(plan.rows[0].hitpoints, 150);
-  assert.equal(plan.rows[0].attack_level, 97);
-  assert.equal(plan.rows[0].strength_level, 67);
-  assert.equal(plan.rows[0].defence_level, 135);
-  assert.equal(plan.rows[0].ranged_level, 1);
-  assert.equal(plan.rows[0].magic_level, 1);
+  const row = plan.rows.find(record => record.npc_id === 415);
+  assert.equal(row.combat_level, 124);
+  assert.equal(row.hitpoints, 150);
+  assert.equal(row.attack_level, 97);
+  assert.equal(row.strength_level, 67);
+  assert.equal(row.defence_level, 135);
+  assert.equal(row.ranged_level, 1);
+  assert.equal(row.magic_level, 1);
 });
 
 test('does not invent Wiki-only item facts absent from the cache entity', () => {
@@ -222,8 +224,8 @@ test('ignores object entities and relations without dropping item/NPC completene
     relations: relations(),
   });
   assert.equal(result.accepted, true);
-  assert.equal(result.itemCount, 2);
-  assert.equal(result.npcCount, 1);
+  assert.equal(result.itemCount, 3);
+  assert.equal(result.npcCount, 2);
 });
 
 test('blocks relationships whose target entity is absent from the decoded snapshot', () => {
