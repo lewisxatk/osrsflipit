@@ -300,14 +300,15 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest full application-code regression run is GitHub Actions #454
-(workflow run ID 53197296080) on commit
-`a180df72619d7c633943fc53670bed46df599991`: 308 tests passed, zero failed;
+The latest full application-code regression run is GitHub Actions #457
+(workflow run ID 53197679470) on commit
+`25ff4fad43f8ddf72042910bb7a8cb586a98c62c`: 308 tests passed, zero failed;
 the production build passed; and the versioned source/production bundle
 archive was packaged and uploaded successfully. This run includes the
-OpenRS2 entity adapter, relation-integrity checks and D1 field-mapping tests.
+OpenRS2 entity adapter, relation-integrity checks, D1 field-mapping tests and
+the explicit non-noted mapping for placeholder/stack variants.
 
-The latest application modules covered by run #446 include:
+The latest application modules covered by run #457 include:
 - canonical reference snapshot measurement and manifest/freshness/checksum
   gating;
 - schema-aware, fail-closed item/NPC import planning;
@@ -317,15 +318,17 @@ The latest application modules covered by run #446 include:
   revision matches the selected complete cache and requires an explicit
   decoder-completion result for all required dataset families.
 
-The Cloudflare non-production preview for the previous OpenRS2
-revision/import wrapper completed successfully (build UUID
-`fa2b4185-cd23-4ac2-a984-499641379d6a`). The newer entity-adapter code is
-included in the latest queued branch build for documentation commit
-`baf49a02e0902e5650197874eb97e087e5f0d7ea` (build UUID
-`caa87ef4-f410-4528-81bb-9c9d28f151eb`). Preview URL:
+The Cloudflare non-production branch preview containing the OpenRS2
+entity adapter and noted-variant mapping completed successfully (build UUID
+`add9f839-bc3d-4c0b-b438-6d7a77707419`), built from application-code commit
+`9c9528a74b9dc0c91ebdacb44bacd39da3871734`. The following
+`25ff4fa` commit added the final regression assertion without changing the
+application code. Preview URL:
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-This remains a non-production branch preview, not the stable test Worker, and
-does not prove live API or D1 routes are healthy.
+A separate build for the later test-only commit was initializing at this
+checkpoint (UUID `72714cba-18af-41a3-8469-32a1fe6ea866`). This remains a
+non-production branch preview, not the stable test Worker, and does not
+prove live API or D1 routes are healthy.
 
 The successful GitHub build still reports existing frontend/tooling warnings:
 - esbuild reports a CSS syntax warning for a literal escaped newline before a
