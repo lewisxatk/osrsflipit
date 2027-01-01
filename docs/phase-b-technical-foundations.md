@@ -115,6 +115,40 @@ future, impossible and malformed dates, incomplete snapshots, missing
 datasets/measurements, empty counts, count and digest mismatches, invalid
 digests and invalid gate configuration.
 
+## Schema-aware reference import preflight
+
+`src/reference-import-plan.js` adds a write-free preflight for two existing
+migration targets:
+- `items` maps to `osrs_items` (migration 0004);
+- `npcs` maps to `osrs_npcs` (migration 0004).
+
+The caller must supply the result of a read-only schema inspection for the
+target table. The helper rejects missing, malformed, missing-column or
+extra-column schema descriptions before it prepares any rows. It validates the
+entire record array and blocks the whole plan on a malformed record, invalid
+field type, conflicting ID aliases or duplicate primary key. A blocked plan
+contains no rows or chunks, so a caller cannot accidentally import only the
+valid subset.
+
+Successful plans:
+- map the documented item and NPC identifier/field aliases to the exact
+  migration columns;
+- retain the complete canonical source record in `data_json`;
+- keep missing optional facts as `null` rather than substituting zero;
+- map only an explicit `linked_id` to the legacy singular column. Separate
+  cache relationships such as `linked_id_item`, `linked_id_noted` and
+  placeholder links remain in `data_json` rather than being collapsed;
+- sort records by primary key and split them into caller-sized batches, with a
+  hard maximum of 100 rows per batch and a default snapshot limit of 50,000
+  records.
+
+An accepted result is labelled `ready_for_review`, not imported or committed.
+The helper generates no SQL, opens no database connection and performs no
+writes. The importer must still run the snapshot measurement/gate, validate
+cross-dataset relationships and review the dry-run diff before any D1 write.
+Tests cover schema drift, duplicate IDs, aliases, null-vs-zero semantics,
+canonical raw-data retention, deterministic sorting and batch limits.
+
 `src/market-crash-candidate.js` adds a conservative, pure candidate gate for
 historical price-drop analysis. It requires a minimum observation count and
 history span, recent observations without excessive gaps, sufficient volume
