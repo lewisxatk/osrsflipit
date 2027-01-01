@@ -112,7 +112,7 @@ test('does not write when the daily budget is exhausted or a reservation is acti
   const noBudget = await executeNextReferenceImportBatch({
     db: exhausted, revision, items: [item(1)], npcs: [], nowMs,
   });
-  assert.equal(noBudget.status, 'not_committed');
+  assert.equal(noBudget.status, 'paused_budget');
   assert.equal(exhausted.raw.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 0);
 
   const reserved = createD1({
