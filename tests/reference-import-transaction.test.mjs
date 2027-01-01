@@ -140,6 +140,27 @@ test('rejects unmerged rows, invalid batch sizes and soft limits above the hard 
   assert.equal(tooHigh.accepted, false);
 });
 
+test('rejects impossible calendar days and malformed checkpoint JSON', () => {
+  const mergeResult = mergeReferenceImportRows({
+    dataset: 'items', incomingRows: [item(1)], existingRows: [],
+  });
+  const base = {
+    dataset: 'items',
+    mergeResult,
+    runId: 'r1',
+    revision: cursor.revision,
+    nextCursor: { ...cursor, itemsIndex: 3, completedRows: 3 },
+    softLimit: 25000,
+    updatedAt: 1000,
+  };
+  assert.equal(prepareReferenceImportTransaction({
+    ...base, day: '2027-02-30',
+  }).accepted, false);
+  assert.equal(prepareReferenceImportTransaction({
+    ...base, day: '2027-01-01', expectedCheckpointJson: '{broken',
+  }).accepted, false);
+});
+
 test('result verifier rejects partial or missing D1 batch results', () => {
   assert.equal(verifyReferenceImportTransactionResults([], 1).accepted, false);
   assert.equal(verifyReferenceImportTransactionResults([{ meta: { changes: 1 } }], 1).accepted, false);
