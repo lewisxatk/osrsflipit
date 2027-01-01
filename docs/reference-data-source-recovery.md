@@ -1,0 +1,77 @@
+# Reference-data source recovery assessment — 1 January 2027
+
+## Decision
+
+Do not treat the existing OSRSBox static feeds or their recent repository activity as proof that the core combat dataset is current. The current test database shows a real reference-data recovery problem, but blindly retrying the same bulk endpoints or importing an old snapshot would make the platform less trustworthy.
+
+The recommended direction is a cache-derived core-data pipeline, with separate, explicitly licensed enrichment feeds for facts that do not exist in the game cache. This is a source-selection decision only; no production or test ingestion was run while preparing this assessment.
+
+## What was checked
+
+### Existing OSRSBox source
+
+The upstream `osrsbox/osrsbox-db` README documents bulk static JSON exports and the separate `api.osrsbox.com` REST API. The REST README describes 25 records per page and roughly 897 pages for its item collection at the time that README was written. The API therefore needs bounded, resumable paging rather than one huge request, and its documentation is not evidence that the live API is healthy today.
+
+A direct repository sample of item ID 4151 (Abyssal whip) from the maintained `RSPSApp/osrsreboxed-db` fork reports `last_updated: 2024-10-01`. The fork's current README says its fork-specific additions are JSON-only; the latest commit inspected on 1 January 2027 updated NPC drop exports and their parser/tests, not the core item sample. A fresh repository commit therefore does not imply that every source dataset was refreshed.
+
+The prior test-D1 audit recorded HTTP 502/530 failures across the OSRSBox bulk/static fallback paths. Those paths remain unverified as a dependable recovery source.
+
+Relevant repositories:
+- https://github.com/osrsbox/osrsbox-db
+- https://github.com/osrsbox/osrsbox-api
+- https://github.com/RSPSApp/osrsreboxed-db
+- Sample item record: https://github.com/RSPSApp/osrsreboxed-db/blob/master/docs/items-json/4151.json
+
+### Cache-derived alternative
+
+The `osrs-api/osrs-api` project is a promising alternative for the core game data. It decodes the current OSRS cache obtained from OpenRS2 rather than relying on an old static export. Its README describes automatic revision checks every six hours and endpoints for items, NPCs, objects, game tables, quests, spells, prayers, skills and Slayer. The inspected release commit was dated 20 December 2026.
+
+Its cache survey (`SPIKE.md`, dated 17 December 2026) records a complete cache revision built on 16 December 2026 and reports:
+- 35,096 items and 17,028 NPCs decoded.
+- Approximately 790 MB peak RSS when decoding the full cache; the notes require memory discipline and processing one type at a time.
+- Item combat fields such as attack, defence, melee strength, prayer and ranged strength mapped from cache params, with reported comparison agreement generally in the 75–97% range against Wiki rows depending on the field.
+- NPC combat levels, hitpoints, combat stats and attack speed are available from cache fields/params, again with measured comparison agreement generally above 90% for the listed fields.
+
+The cache does **not** contain several important OSRS Hub enrichment fields: NPC drop tables, NPC max hits, poison/venom/freeze immunities or resistances, elemental weaknesses, GE buy limits, respawn times or NPC spawn locations. Those need separate evidence-backed sources; they must not be silently inferred from cache values.
+
+The API project itself is not a drop-in Cloudflare Worker service. Its documented self-host needs at least 1 GB memory and roughly 360 MB disk, with a separate decode process. The repository's MIT licence covers its source code; its README explicitly says game data is not bundled or redistributed and is decoded from the OpenRS2 cache. The MIT code licence should not be represented as a licence for Jagex game content.
+
+Relevant project files:
+- https://github.com/osrs-api/osrs-api
+- https://github.com/osrs-api/osrs-api/blob/main/SPIKE.md
+- https://github.com/osrs-api/osrs-api/blob/main/LICENSE
+
+### Market prices
+
+The OSRS Wiki real-time prices service remains the appropriate source for market prices and trade-volume observations, not for combat equipment stats or monster intelligence. Its official documentation describes the API base at `prices.runescape.wiki/api/v2/osrs` and the `/latest` endpoint; the market-volume adapter in this branch separately validates the `/1h` feed before allowing volume-based signals.
+
+Official API documentation:
+- https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices
+
+## Licensing and commercial-use gate
+
+The OSRSBox README describes its code as GPLv3 and states that Wiki-sourced item/monster metadata is subject to the OSRS Wiki's CC BY-NC-SA 3.0 terms. The OSRSBox repository's code licence does not override those data terms. Because OSRS Hub may be monetised, do not assume that Wiki-derived fields or datasets can be redistributed in a commercial product; resolve permission/licensing before importing or publishing those fields.
+
+The cache-derived project's MIT source licence also does not grant rights over Jagex's game assets or cache content. Keep code licensing and game-data rights as separate decisions.
+
+## Existing archive/storage path
+
+`scripts/archive-osrsbox.mjs` creates a versioned ZIP of the OSRSBox **source repository** and a checksum manifest. It does not transform that snapshot into fresh D1 reference records; the script itself says the searchable website database is populated separately by the ingestion Worker.
+
+The optional R2 upload in that script targets `osrshub-osrs-archive`. A read-only Cloudflare account check returned error 10042, “Please enable R2 through the Cloudflare Dashboard.” R2 is therefore not currently available in this account. No R2 subscription, bucket or storage resource was created or enabled. Do not assume that an R2 archive target exists.
+
+## Recommended recovery architecture
+
+1. **Core data builder:** run the cache decoder in a bounded scheduled GitHub Actions job or another isolated Node environment. Select only complete OpenRS2 revisions, record the revision/build ID and checksum, process one data family at a time, and publish normalised per-family/per-record output. Do not run the decoder inside the Cloudflare Worker.
+2. **Test-only importer:** feed validated, versioned output into test D1 through a private CI-to-D1 route or a reviewed importer with explicit credentials. Keep batches bounded, resumable and idempotent. Record source revision, import time, row counts, checksums and validation failures. Preserve existing rows until the replacement snapshot is fully validated.
+3. **Enrichment layer:** keep cache-derived facts separate from Wiki-derived facts. Add drop tables, max hits, immunities, weaknesses and other Wiki-only properties only after both data coverage and commercial-use rights are resolved. Missing values must remain unknown rather than being filled with guesses.
+4. **Market layer:** continue using the OSRS Wiki Prices API for live prices/volume only, with a descriptive User-Agent, freshness checks, coverage gates and the existing retry/cancellation safeguards.
+5. **Promotion gates:** compare counts and representative records against the existing schemas; require complete source snapshots, integrity checks and a read-only dry-run diff before any D1 write. Reconcile the missing migration ledger separately. No production promotion is implied.
+
+## Status after this review
+
+- No D1 rows were inserted, updated or deleted during this review.
+- No migration was run and no source sync endpoint was invoked.
+- No Worker, deployment config, production resource, or live route was changed.
+- The stable test website remains user-confirmed as loading on iPhone, but live API/admin-route verification remains outstanding.
+- This assessment does not resolve the monolithic Worker integration boundary; a narrowly scoped patch mechanism is still required before live ingestion can safely be enabled.
