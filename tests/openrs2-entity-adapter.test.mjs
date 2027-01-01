@@ -108,8 +108,9 @@ test('adapts cache-derived item and NPC entities into deterministic reference re
   assert.equal(result.npcCount, 2);
   assert.deepEqual(result.items.map(row => row.id), [4151, 4152, 14032]);
   assert.equal(result.items[0].cost, 120001);
-  assert.equal(result.npcs[0].combatLevel, 124);
-  assert.equal(result.npcs[0].attack, 97);
+  const demon = result.npcs.find(row => row.id === 415);
+  assert.equal(demon.combatLevel, 124);
+  assert.equal(demon.attack, 97);
 });
 
 test('preserves source kind, original nested data and typed relationships', () => {
