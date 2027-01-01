@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: openrs2-reference-snapshot
+  group: openrs2-reference-snapshot-v2
   cancel-in-progress: true
 
 jobs:
