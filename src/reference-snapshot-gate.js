@@ -11,13 +11,14 @@ function issue(code, dataset) {
 /**
  * Fail-closed acceptance gate for a generated reference-data snapshot.
  *
- * This helper does not fetch data, write to D1, or infer source freshness.
- * Callers must supply an explicit maxAgeMs and the datasets required by the
- * import being attempted. Each required dataset must carry a positive
- * recordCount and a SHA-256 digest of its canonical serialized payload.
+ * The caller must supply measurements computed from the actual canonical
+ * dataset payloads. This function compares those measured counts and SHA-256
+ * digests with the manifest; it does not hash or fetch payloads itself.
+ * It never writes to D1 or grants import permission beyond these checks.
  */
 export function evaluateReferenceSnapshot({
   manifest,
+  actualDatasets,
   requiredDatasets,
   nowMs = Date.now(),
   maxAgeMs,
@@ -49,6 +50,9 @@ export function evaluateReferenceSnapshot({
   if (!Number.isSafeInteger(maxFutureSkewMs) || maxFutureSkewMs < 0) {
     reasons.push(issue('max_future_skew_ms_invalid'));
   }
+
+  const measured = isRecord(actualDatasets) ? actualDatasets : null;
+  if (!measured) reasons.push(issue('actual_datasets_invalid'));
 
   if (!isRecord(manifest)) {
     reasons.push(issue('manifest_invalid'));
@@ -84,7 +88,11 @@ export function evaluateReferenceSnapshot({
   let snapshotAgeMs = null;
   if (generatedAtMs !== null && Number.isSafeInteger(nowMs) && nowMs >= 0) {
     snapshotAgeMs = nowMs - generatedAtMs;
-    if (snapshotAgeMs < -maxFutureSkewMs) {
+    if (
+      Number.isSafeInteger(maxFutureSkewMs) &&
+      maxFutureSkewMs >= 0 &&
+      snapshotAgeMs < -maxFutureSkewMs
+    ) {
       reasons.push(issue('snapshot_from_future'));
     } else if (
       Number.isSafeInteger(maxAgeMs) &&
@@ -95,38 +103,71 @@ export function evaluateReferenceSnapshot({
     }
   }
 
-  const datasets = isRecord(manifest.datasets) ? manifest.datasets : null;
-  if (!datasets) reasons.push(issue('datasets_manifest_invalid'));
+  const expected = isRecord(manifest.datasets) ? manifest.datasets : null;
+  if (!expected) reasons.push(issue('datasets_manifest_invalid'));
 
   const datasetsChecked = [];
   if (Array.isArray(requiredDatasets)) {
     for (const rawName of requiredDatasets) {
       if (!nonEmptyString(rawName)) continue;
       const name = rawName.trim();
-      if (datasets && Object.prototype.hasOwnProperty.call(datasets, name)) {
-        const entry = datasets[name];
-        if (!isRecord(entry)) {
-          reasons.push(issue('dataset_entry_invalid', name));
-          continue;
-        }
+      const hasExpected = expected && Object.prototype.hasOwnProperty.call(expected, name);
+      const hasMeasured = measured && Object.prototype.hasOwnProperty.call(measured, name);
 
-        if (!Number.isSafeInteger(entry.recordCount) || entry.recordCount <= 0) {
-          reasons.push(issue('dataset_record_count_invalid', name));
-        }
-        if (typeof entry.sha256 !== 'string' || !SHA256_HEX.test(entry.sha256)) {
-          reasons.push(issue('dataset_checksum_invalid', name));
-        }
-        if (
-          entry.bytes !== undefined &&
-          (!Number.isSafeInteger(entry.bytes) || entry.bytes <= 0)
-        ) {
-          reasons.push(issue('dataset_bytes_invalid', name));
-        }
+      if (!hasExpected) reasons.push(issue('required_dataset_missing', name));
+      if (!hasMeasured) reasons.push(issue('dataset_measurement_missing', name));
+      if (!hasExpected || !hasMeasured) continue;
 
-        datasetsChecked.push(name);
-      } else {
-        reasons.push(issue('required_dataset_missing', name));
+      const expectedEntry = expected[name];
+      const measuredEntry = measured[name];
+      if (!isRecord(expectedEntry)) {
+        reasons.push(issue('dataset_entry_invalid', name));
+        continue;
       }
+      if (!isRecord(measuredEntry)) {
+        reasons.push(issue('dataset_measurement_invalid', name));
+        continue;
+      }
+
+      const expectedCountValid =
+        Number.isSafeInteger(expectedEntry.recordCount) && expectedEntry.recordCount > 0;
+      if (!expectedCountValid) {
+        reasons.push(issue('dataset_record_count_invalid', name));
+      }
+
+      const measuredCountValid =
+        Number.isSafeInteger(measuredEntry.recordCount) && measuredEntry.recordCount > 0;
+      if (!measuredCountValid) {
+        reasons.push(issue('dataset_measurement_count_invalid', name));
+      } else if (expectedCountValid && measuredEntry.recordCount !== expectedEntry.recordCount) {
+        reasons.push(issue('dataset_record_count_mismatch', name));
+      }
+
+      const expectedDigestValid =
+        typeof expectedEntry.sha256 === 'string' && SHA256_HEX.test(expectedEntry.sha256);
+      if (!expectedDigestValid) {
+        reasons.push(issue('dataset_checksum_invalid', name));
+      }
+
+      const measuredDigestValid =
+        typeof measuredEntry.sha256 === 'string' && SHA256_HEX.test(measuredEntry.sha256);
+      if (!measuredDigestValid) {
+        reasons.push(issue('dataset_measurement_checksum_invalid', name));
+      } else if (
+        expectedDigestValid &&
+        measuredEntry.sha256.toLowerCase() !== expectedEntry.sha256.toLowerCase()
+      ) {
+        reasons.push(issue('dataset_checksum_mismatch', name));
+      }
+
+      if (
+        expectedEntry.bytes !== undefined &&
+        (!Number.isSafeInteger(expectedEntry.bytes) || expectedEntry.bytes <= 0)
+      ) {
+        reasons.push(issue('dataset_bytes_invalid', name));
+      }
+
+      datasetsChecked.push(name);
     }
   }
 
