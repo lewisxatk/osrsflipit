@@ -95,6 +95,11 @@ thresholds are provisional and must be calibrated with real historical data
 and backtests before any live signal is enabled. This helper is not connected
 to the deployed Worker.
 
+The numeric checks use an overflow-safe median midpoint. A volume ratio that
+cannot be represented as a finite number is rejected rather than treated as an
+extreme confirming surge. Regression cases cover large finite prices/volumes,
+very small baseline volume and unrepresentable ratios.
+
 ## D1 write accounting
 
 `src/d1-write-budget.js` reads D1's per-query `meta.rows_written` value and
@@ -110,6 +115,8 @@ Important accounting rules:
   each statement.
 - If any statement lacks usable metadata, mark the batch aggregate incomplete.
   Do not silently count the missing statement as zero.
+- If the sum of individually valid counters exceeds JavaScript safe-integer
+  precision, mark the aggregate incomplete and return an unknown total.
 - The 25,000 figure is an internal safety ceiling, not the platform quota.
   Reconcile actual rolling usage before changing it.
 
@@ -184,20 +191,30 @@ deployment or production merge is implied by the presence of these modules.
 ## Latest verification checkpoint — 1 January 2027
 
 The current application-code commit,
-`c974f1aacaa9c66de8e24d8eec9b285eb2425b98`, completed GitHub Actions run
-#409 (workflow run ID 53185554768): 218 tests passed, zero failed; the
-production build passed; and the versioned source/production bundle archive was
-uploaded successfully.
+`3299007cae61b82a36e1c12c8b5dac4d2f707774`, completed GitHub Actions run
+#412 (workflow run ID 53190657859): 221 tests passed, zero failed; the
+production build passed; and the versioned source/production bundle archive
+was uploaded successfully. Run #411 initially exposed an overly strict
+floating-point equality assertion in a new edge-case test; the calculation was
+adjusted to preserve existing decimal precision, and the complete run #412
+then passed.
 
-The Cloudflare non-production branch build for this commit was still queued
-when this checkpoint was recorded. The previous application-code commit
-`b3f9dbdec5a23643957bdadf83d5cd0b0ff641ad` had a successful branch build
-(build UUID `40f33b81-6b69-4d4d-b602-948707a036f7`). The configured trigger
-is `Deploy non-production branches`, excludes `main`, and uses
-`wrangler versions upload`. The preview URL is
+The Cloudflare non-production branch build for the same commit completed
+successfully (build UUID
+`7a1cae1d-1a6f-4637-8b74-fd3c8bbacf5a`). Its preview URL is
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-A branch preview is not the stable test Worker and does not prove live D1
-routes are healthy.
+The trigger is `Deploy non-production branches`, excludes `main`, and uses
+`wrangler versions upload`. This is a branch preview, not the stable test
+Worker, and it does not prove live D1 routes are healthy.
+
+The successful build still reports existing frontend/tooling warnings:
+- esbuild reports a CSS syntax warning for a literal escaped newline before a
+  Combat Studio selector in the combined CSS input.
+- Vite reports at least one minified JavaScript chunk larger than 500 kB.
+- The archive/dependency tooling reports Node deprecations for `punycode`
+  and legacy `url.parse()`.
+These warnings did not fail the build and are not changed by this backend-only
+Phase B commit. They remain separate cleanup work.
 
 A fresh read-only test D1 audit reconfirmed:
 - `d1_writer_config` is `softLimit: 25000`, `mappingChunk: 100`,
@@ -223,9 +240,9 @@ A fresh read-only test D1 audit reconfirmed:
 
 The user reports the stable test website loads and appears normal on iPhone.
 This confirms a user-observed page load only; no independent live HTTP/API or
-admin-auth smoke test has been completed. The available container still cannot
-resolve the Worker hostnames. No sync endpoint was invoked and no additional
-D1 writes were made during this checkpoint.
+admin-auth smoke test has been completed. No sync endpoint was invoked and no
+additional D1 writes were made during this checkpoint.
+
 ## Phase B acceptance status
 
 The pure data-quality and resilience modules are implemented and CI-verified.
