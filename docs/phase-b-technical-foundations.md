@@ -160,6 +160,40 @@ created. The caller remains responsible for deriving `sourceComplete` from
 the upstream source's documented completeness metadata; this helper cannot
 independently prove the remote source is complete.
 
+## OpenRS2 revision selection and decoder hand-off
+
+`src/openrs2-cache.js` validates the documented OpenRS2 cache metadata:
+- the archive must be the English, live Old School RuneScape cache;
+- its disk store must be marked valid;
+- index and group counts must be positive, valid counts must match total
+  counts, and the build number must be valid;
+- the cache timestamp must be a real UTC timestamp (impossible calendar dates,
+  timezone-free values and non-UTC offsets are rejected).
+
+The selector skips incomplete uploads and orders eligible revisions by game
+build first, then archive ID. This matters because OpenRS2 archive IDs follow
+import order, not game chronology; a higher ID can belong to an older game
+build.
+
+`src/openrs2-reference-import.js` ties the selected cache revision to the
+decoder output before calling the generic preparation path. The decoded
+revision ID/build must exactly match the selected latest complete cache, and
+the decoder must report completion of all required dataset families. The
+selected cache timestamp becomes the snapshot timestamp, so an old archive
+cannot appear fresh just because a new import process ran.
+
+OpenRS2 cache-level completeness and decoder-output completeness are separate
+checks. The cache metadata does not prove that the decoder emitted every
+required dataset or record. The internal decoder adapter must set
+`decoderComplete: true` only after all requested families were fully decoded
+and emitted for the selected revision. The wrapper itself does not download or
+decode the cache, and it does not write to D1.
+
+Upstream metadata contract and implementation inspected:
+https://github.com/osrs-api/osrs-api/blob/main/packages/server/src/openrs2.ts
+https://github.com/osrs-api/osrs-api/blob/main/packages/server/src/updater.ts
+
+
 `src/market-crash-candidate.js` adds a conservative, pure candidate gate for
 historical price-drop analysis. It requires a minimum observation count and
 history span, recent observations without excessive gaps, sufficient volume
