@@ -50,6 +50,8 @@ export function adaptOpenRs2EntitiesForReferenceImport({ entities, relations } =
   const sourceEntities = new Map();
   const itemEntities = [];
   const npcEntities = [];
+  const excludedSentinelEntities = { items: 0, npcs: 0 };
+  let excludedSentinelRelations = 0;
 
   entities.forEach((entity, index) => {
     if (!isRecord(entity)) {
@@ -59,8 +61,12 @@ export function adaptOpenRs2EntitiesForReferenceImport({ entities, relations } =
 
     if (entity.type !== 'item' && entity.type !== 'npc') return;
 
+    if (entity.id === 0) {
+      excludedSentinelEntities[entity.type === 'item' ? 'items' : 'npcs'] += 1;
+      return;
+    }
     if (!isPositiveId(entity.id)) {
-      reasons.push(issue('entity_id_invalid', { index, type: entity.type }));
+      reasons.push(issue('entity_id_invalid', { index, type: entity.type, id: entity.id }));
       return;
     }
     if (entity.name !== null && typeof entity.name !== 'string') {
@@ -103,6 +109,10 @@ export function adaptOpenRs2EntitiesForReferenceImport({ entities, relations } =
     }
     if (relation.type !== 'item' && relation.type !== 'npc') return;
 
+    if (relation.from === 0 || relation.to === 0) {
+      excludedSentinelRelations += 1;
+      return;
+    }
     if (!isPositiveId(relation.from) || !isPositiveId(relation.to) ||
         typeof relation.relation !== 'string' || relation.relation.trim().length === 0) {
       reasons.push(issue('relation_fields_invalid', { index }));
@@ -169,6 +179,9 @@ export function adaptOpenRs2EntitiesForReferenceImport({ entities, relations } =
   const items = itemEntities.map(adapt).sort((left, right) => left.id - right.id);
   const npcs = npcEntities.map(adapt).sort((left, right) => left.id - right.id);
 
+  const relationshipCount = [...itemEntities, ...npcEntities]
+    .reduce((total, entity) => total + entity.relationships.length, 0);
+
   return {
     accepted: true,
     status: 'ready_for_preflight',
@@ -176,6 +189,9 @@ export function adaptOpenRs2EntitiesForReferenceImport({ entities, relations } =
     npcs,
     itemCount: items.length,
     npcCount: npcs.length,
+    relationshipCount,
+    excludedSentinelEntities,
+    excludedSentinelRelations,
     reasons: [],
   };
 }
