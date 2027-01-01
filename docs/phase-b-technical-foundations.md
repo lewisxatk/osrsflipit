@@ -496,6 +496,46 @@ This confirms a user-observed page load only; no independent live HTTP/API or
 admin-auth smoke test has been completed. No sync endpoint was invoked and no
 D1 writes were made during the source-review or import-preparation work.
 
+## Import preflight and enrichment-preserving merge
+
+The successful cache run for revision 2807/build 243 (source timestamp
+16 December 2026) decoded and measured 35,095 item records and 17,027 NPC
+records. It retained 117,268 typed relationships and explicitly excluded one
+ID-zero item, one ID-zero NPC and 104 relations involving ID zero. SQLite
+integrity passed with zero foreign-key violations.
+
+`src/openrs2-snapshot-report.js` now runs both item and NPC datasets through
+`prepareReferenceImport` against the repository migration column contracts.
+Both passed: 35,095 rows into `osrs_items` in 351 batches of 100, and 17,027
+rows into `osrs_npcs` in 171 batches of 100. The report explicitly labels
+this as a migration-contract preflight, not live D1 schema verification.
+
+A separate read-only check of the current test D1 used
+`PRAGMA table_info(osrs_items)` and `PRAGMA table_info(osrs_npcs)`. The live
+tables contain exactly the expected 14 and 12 columns respectively, matching
+the import targets. Current test D1 holds 4,684 item rows and 88 NPC rows.
+All 4,684 existing item rows have non-null icon, high-alchemy and GE-limit
+values; all 88 NPC rows have non-null `attributes_json`.
+
+That existing enrichment must survive a cache import. The new pure helper
+`src/reference-import-merge.js` therefore:
+- preserves existing non-null item icon/high-alch/GE-limit values and legacy
+  linked IDs when the incoming cache leaves them unknown;
+- preserves existing NPC attributes and other optional fields when incoming
+  values are null;
+- merges `data_json` so incoming cache data updates authoritative fields while
+  old Wiki-only keys survive if the cache omits them or supplies null;
+- clears a stale NPC combat level only when the cache explicitly marks it as
+  absent (`combatLevel: -1`);
+- never deletes existing rows absent from the new snapshot; and
+- blocks the entire merge on malformed JSON, duplicate IDs or invalid keys.
+
+The merge helper is tested but is not connected to a D1 writer. No rows have
+been inserted, updated or deleted. The next integration boundary is a secure,
+reviewable transfer and test-only importer that can read existing D1 rows,
+apply this merge policy, respect the 25,000-row daily write budget and resume
+safely without resetting the database.
+
 ## Phase B acceptance status
 
 The pure data-quality and resilience modules are implemented and CI-verified.
