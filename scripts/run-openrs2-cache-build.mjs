@@ -123,6 +123,19 @@ async function main() {
   console.log('Selected OpenRS2 cache ' + selection.revision.id + ', build ' + selection.revision.build +
     ', timestamp ' + selection.generatedAt + '; rejected ' + selection.rejected.length +
     ' cache entries; rejection reasons: ' + JSON.stringify(rejectedReasonCounts));
+  console.log('Recent rejected cache candidates: ' + JSON.stringify(
+    selection.rejected
+      .filter(entry => Number(entry.cacheId) >= 2500)
+      .slice(-30)
+      .map(entry => ({
+        cacheId: entry.cacheId,
+        reasons: entry.reasons.map(reason => ({
+          code: reason.code,
+          field: reason.field,
+          ...(reason.code === 'cache_timestamp_invalid' ? { value: reason.value } : {}),
+        })),
+      }))
+  ));
   const sourceAgeMs = Date.now() - Date.parse(selection.generatedAt);
   if (sourceAgeMs > MAX_SOURCE_AGE_MS) {
     throw new Error('Latest eligible OpenRS2 cache is stale by ' + sourceAgeMs +
