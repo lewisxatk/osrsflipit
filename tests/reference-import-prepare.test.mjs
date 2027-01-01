@@ -9,7 +9,6 @@ import { referenceImportTargets } from '../src/reference-import-plan.js';
 const nowMs = Date.parse('2027-01-01T12:00:00.000Z');
 const updatedAt = nowMs;
 const generatedAt = '2027-01-01T11:00:00.000Z';
-const digestPlaceholder = null;
 
 const item = (overrides = {}) => ({
   id: 4151,
@@ -158,6 +157,17 @@ test('blocks a snapshot that omits a required dataset family', () => {
   assert.equal(result.accepted, false);
   assert.equal(result.stage, 'snapshot_gate');
   assert.ok(result.reasons.some(reason => reason.code === 'required_dataset_missing'));
+  assert.equal(result.importPlan, null);
+});
+
+test('does not allow importing a dataset outside the caller declared required family list', () => {
+  const result = prepareReferenceImport(base({
+    datasets: { ...datasets(), prayers: [{ id: 1, name: 'Rigour' }] },
+    dataset: 'prayers',
+  }));
+  assert.equal(result.accepted, false);
+  assert.equal(result.stage, 'dataset_selection');
+  assert.ok(result.reasons.some(reason => reason.code === 'import_dataset_not_required'));
   assert.equal(result.importPlan, null);
 });
 
