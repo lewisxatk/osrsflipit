@@ -108,7 +108,12 @@ export function buildHourlyHistoryRows(hourlyPayload, mapping = {}) {
   if (timestampSeconds === null) return [];
 
   const capturedAt = Math.trunc(timestampSeconds * 1000);
-  const localHour = new Date(capturedAt).getUTCHours();
+  // Match the Worker’s existing Europe/London hour bucketing, including DST.
+  const localHour = Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    hour: '2-digit',
+    hour12: false,
+  }).format(new Date(capturedAt)));
 
   return Object.entries(data).flatMap(([rawId, aggregate]) => {
     const itemId = Number(rawId);
