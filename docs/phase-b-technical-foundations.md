@@ -404,6 +404,37 @@ helpers: they do not fetch/decode the cache, connect to D1, generate SQL or
 write records. The importer must still validate relationships, coverage and a
 reviewed dry-run before any D1 write.
 
+## Isolated OpenRS2 snapshot builder
+
+The first executable cache-decoding pipeline is now in the branch:
+
+- `.github/workflows/openrs2-snapshot.yml` runs manually or when the small
+  set of decoder-pipeline files changes on the Phase B branch. It checks out
+  the upstream decoder at pinned commit
+  `fcaebdb47996a53f7df37fb744fbe8ef9c8434a8`, installs its frozen pnpm
+  lockfile, and runs it on an Ubuntu GitHub Actions runner with Node 24.
+- `scripts/run-openrs2-cache-build.mjs` selects the latest complete live
+  English OSRS cache, streams and hashes the archive, verifies the ZIP entry
+  paths before extraction, checks the expected cache file exists, runs the
+  upstream decoder in its own process, then reads the generated SQLite
+  database read-only.
+- `src/openrs2-snapshot-report.js` requires a successful decoder exit,
+  exact cache ID/build and expected upstream database schema version,
+  successful SQLite integrity and foreign-key checks, valid item/NPC
+  relationships, and successful canonical dataset measurements.
+- The report contains only cache revision, upstream commit, archive checksum,
+  record counts and canonical dataset checksums. It does not contain decoded
+  game records. Temporary cache files, the decoded SQLite database and the
+  in-memory dataset arrays are removed when the job finishes.
+
+The workflow intentionally does not upload a raw-data artifact, write to D1,
+call a Worker route or deploy anything. This avoids publishing decoded game
+content from the public repository while commercial redistribution rights are
+unresolved. The first full decoder run is being validated separately; a green
+unit-test/build workflow alone does not prove the cache download and decode
+succeeded.
+
+
 `src/openrs2-entity-adapter.js` maps the decoded cache shape into the
 reference-plan input shape. It consumes the decoder's entity and relation
 arrays, keeps all supported item kinds (including noted and placeholder
