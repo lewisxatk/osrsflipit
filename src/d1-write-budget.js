@@ -26,25 +26,34 @@ export function aggregateD1WriteUsage(results) {
 
   let knownRowsWritten = 0;
   let observedStatements = 0;
+  let overflowed = false;
 
   for (const result of results) {
     const rowsWritten = readD1RowsWritten(result);
     if (rowsWritten === null) continue;
-    knownRowsWritten += rowsWritten;
     observedStatements += 1;
+
+    if (overflowed) continue;
+    const nextTotal = knownRowsWritten + rowsWritten;
+    if (!Number.isSafeInteger(nextTotal)) {
+      overflowed = true;
+      continue;
+    }
+    knownRowsWritten = nextTotal;
   }
 
   const statementCount = results.length;
   const unobservedStatements = statementCount - observedStatements;
-  const complete = unobservedStatements === 0;
+  const complete = unobservedStatements === 0 && !overflowed;
 
   return {
     totalRowsWritten: complete ? knownRowsWritten : null,
-    knownRowsWritten,
+    knownRowsWritten: overflowed ? null : knownRowsWritten,
     statementCount,
     observedStatements,
     unobservedStatements,
     complete,
+    overflowed,
   };
 }
 
