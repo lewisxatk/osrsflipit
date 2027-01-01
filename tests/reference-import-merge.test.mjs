@@ -82,7 +82,8 @@ test('preserves existing Wiki item enrichment when cache fields are unknown', ()
   const result = mergeReferenceImportRows({
     dataset: 'items',
     incomingRows: [item({ value: 9, data_json: JSON.stringify({
-      id: 2, name: 'Steel cannonball', cost: 9, source: { data: { cost: 9 } },
+      id: 2, name: 'Steel cannonball', cost: 9, icon: null,
+      source: { data: { cost: 9 } },
     }) })],
     existingRows: [existingItem()],
   });
@@ -96,6 +97,7 @@ test('preserves existing Wiki item enrichment when cache fields are unknown', ()
   assert.equal(data.lowalch, 2);
   assert.equal(data.highalch, 3);
   assert.equal(data.limit, 11000);
+  assert.equal(data.icon, 'Steel cannonball.png');
   assert.equal(data.legacyWikiField, 'keep-me');
   assert.equal(data.cost, 9);
   assert.equal(result.updateCount, 1);
