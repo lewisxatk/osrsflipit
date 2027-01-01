@@ -62,10 +62,13 @@ export function bindReferenceUpsertRow(dataset, row) {
 }
 
 /** Prepare parameter arrays for D1Database.batch; never executes SQL. */
-export function prepareReferenceUpsertBatch(dataset, rows) {
-  if (!Array.isArray(rows) || rows.length === 0) {
-    return { accepted: false, sql: null, statements: [], reasons: [issue('rows_invalid_or_empty')] };
+export function prepareReferenceUpsertBatch(dataset, mergeResult) {
+  if (!isRecord(mergeResult) || mergeResult.accepted !== true ||
+      mergeResult.mergePolicyVersion !== 1 || mergeResult.dataset !== dataset ||
+      !Array.isArray(mergeResult.rows) || mergeResult.rows.length === 0) {
+    return { accepted: false, sql: null, statements: [], reasons: [issue('merge_result_required')] };
   }
+  const rows = mergeResult.rows;
   if (rows.length > 100) {
     return { accepted: false, sql: null, statements: [], reasons: [issue('batch_size_exceeded', { maximum: 100 })] };
   }
