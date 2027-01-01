@@ -1,4 +1,4 @@
-const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const SHA256_HEX = /^[a-f0-9]{64}$/i;
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -73,7 +73,8 @@ export function evaluateReferenceSnapshot({
   if (
     typeof manifest.generatedAt !== 'string' ||
     !ISO_TIMESTAMP.test(manifest.generatedAt) ||
-    !Number.isFinite(Date.parse(manifest.generatedAt))
+    !Number.isFinite(Date.parse(manifest.generatedAt)) ||
+    new Date(Date.parse(manifest.generatedAt)).toISOString() !== manifest.generatedAt
   ) {
     reasons.push(issue('generated_at_invalid'));
   } else {
