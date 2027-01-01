@@ -6,8 +6,8 @@ function normalizeMigrationName(value) {
 
 /**
  * Compare repository migration filenames with D1's migration ledger and
- * observed schema objects. This is an audit/planning helper only: it never
- * executes SQL or assumes that a present table proves a migration fully ran.
+ * observed schema objects. This is an audit-only helper: it never executes SQL
+ * and never grants automatic permission to apply migrations.
  */
 export function auditMigrationState({
   migrationFiles,
@@ -72,7 +72,7 @@ export function auditMigrationState({
       pendingMigrations: migrations,
       unknownAppliedMigrations: [],
       schemaPresentForPending,
-      automaticApplyAllowed: false,
+      safeToApplyAutomatically: false,
       requiresManualReconciliation: true,
     };
   }
@@ -88,7 +88,7 @@ export function auditMigrationState({
     pendingMigrations: pending,
     unknownAppliedMigrations: unknownApplied,
     schemaPresentForPending,
-    automaticApplyAllowed: clean || (unknownApplied.length === 0 && schemaPresentForPending.length === 0),
-    requiresManualReconciliation: unknownApplied.length > 0 || schemaPresentForPending.length > 0,
+    safeToApplyAutomatically: false,
+    requiresManualReconciliation: !clean,
   };
 }
