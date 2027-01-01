@@ -255,7 +255,9 @@ export function createReferenceImportPlan({
   batchSize = DEFAULT_BATCH_SIZE,
   maxRecords = DEFAULT_MAX_RECORDS,
 } = {}) {
-  const target = TARGETS[dataset];
+  const target = Object.prototype.hasOwnProperty.call(TARGETS, dataset)
+    ? TARGETS[dataset]
+    : null;
   if (!target) {
     return {
       accepted: false,
