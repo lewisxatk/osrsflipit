@@ -129,6 +129,7 @@ test('preserves NPC enrichment and existing optional combat fields when incoming
 test('clears a stale combat level when the cache explicitly marks it as absent', () => {
   const incoming = npc({
     combat_level: null,
+    attributes_json: null,
     data_json: JSON.stringify({
       id: 415, name: 'Abyssal demon',
       source: { data: { combatLevel: -1 } },
@@ -141,6 +142,7 @@ test('clears a stale combat level when the cache explicitly marks it as absent',
   });
   assert.equal(result.accepted, true);
   assert.equal(result.rows[0].combat_level, null);
+  assert.deepEqual(JSON.parse(result.rows[0].attributes_json), { slayer: true, boss: false });
 });
 
 test('inserts new records and never deletes existing rows missing from the snapshot', () => {
