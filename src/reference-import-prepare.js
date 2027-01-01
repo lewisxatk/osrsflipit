@@ -5,6 +5,13 @@ import { createReferenceImportPlan } from './reference-import-plan.js';
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const nonEmptyString = value => typeof value === 'string' && value.trim().length > 0;
+const CANONICAL_UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/;
+
+function isCanonicalUtcTimestamp(value) {
+  if (typeof value !== 'string' || !CANONICAL_UTC_TIMESTAMP.test(value)) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value;
+}
 
 /**
  * Construct a manifest from the exact dataset arrays supplied to the import
@@ -28,7 +35,7 @@ export function createReferenceSnapshotManifest({
   if (sourceComplete !== true) {
     return { accepted: false, manifest: null, actualDatasets: null, reasons: [{ code: 'source_incomplete' }] };
   }
-  if (typeof generatedAt !== 'string') {
+  if (!isCanonicalUtcTimestamp(generatedAt)) {
     return { accepted: false, manifest: null, actualDatasets: null, reasons: [{ code: 'generated_at_invalid' }] };
   }
 
