@@ -29,6 +29,48 @@ test('marks a steep recent price fall as a candidate only with a confirming volu
   assert.equal(result.volumeCoverage, 1);
 });
 
+test('keeps price-drop, median-volume and surge calculations finite at large magnitudes', () => {
+  const largeBaseline = Number.MAX_VALUE * 0.6;
+  const rows = sampleRows({
+    prices: [
+      Number.MAX_VALUE,
+      Number.MAX_VALUE,
+      Number.MAX_VALUE,
+      Number.MAX_VALUE,
+      Number.MAX_VALUE,
+      Number.MIN_VALUE,
+    ],
+    volumes: [
+      largeBaseline,
+      largeBaseline,
+      largeBaseline,
+      largeBaseline,
+      largeBaseline,
+      Number.MAX_VALUE,
+    ],
+  });
+  const result = evaluateMarketCrashCandidate(rows, { now });
+  assert.equal(result.status, 'candidate');
+  assert.equal(result.dropPct, 1);
+  assert.ok(Number.isFinite(result.baselineMedianVolume));
+  assert.ok(Number.isFinite(result.volumeMultiple));
+});
+
+test('rejects a volume multiplier that cannot be represented safely', () => {
+  const rows = sampleRows({
+    volumes: [
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      Number.MAX_VALUE,
+    ],
+  });
+  const result = evaluateMarketCrashCandidate(rows, { now });
+  assert.equal(result.reason, 'volume_multiple_not_finite');
+});
+
 test('rejects a steep fall without a recent downward move', () => {
   const rows = sampleRows({ prices: [100, 100, 99, 98, 80, 80] });
   assert.equal(evaluateMarketCrashCandidate(rows, { now }).reason, 'latest_price_not_falling');
