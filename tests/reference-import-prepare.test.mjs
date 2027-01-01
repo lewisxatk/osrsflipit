@@ -73,6 +73,20 @@ test('creates a complete manifest from measured payload arrays', () => {
   assert.equal(result.manifest.datasets.items.sha256, result.actualDatasets.items.sha256);
 });
 
+test('rejects non-canonical and impossible UTC timestamps while creating the manifest', () => {
+  for (const value of ['2027-01-01', '2027-02-30T12:00:00.000Z', 'not-a-date']) {
+    const result = createReferenceSnapshotManifest({
+      source: 'openrs2-cache',
+      revision: '2807',
+      generatedAt: value,
+      sourceComplete: true,
+      datasets: datasets(),
+    });
+    assert.equal(result.accepted, false);
+    assert.ok(result.reasons.some(reason => reason.code === 'generated_at_invalid'));
+  }
+});
+
 test('does not mark an upstream incomplete snapshot as complete', () => {
   const result = createReferenceSnapshotManifest({
     source: 'openrs2-cache',
