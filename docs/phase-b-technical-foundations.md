@@ -164,10 +164,16 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest GitHub Actions run on the current PR head completed successfully:
-210 tests passed, zero failed; the production build passed; and versioned
-source and production-site archives were packaged and uploaded (run #401,
-workflow run ID 53161537045). All job steps completed successfully.
+The latest code-bearing commit,
+`6fa413cb257599c8508d8ab533050c54b471f986`, completed GitHub Actions run
+#401 (workflow run ID 53161537045): 210 tests passed, zero failed; the
+production build passed; and versioned source and production-site archives
+were packaged and uploaded. All job steps completed successfully.
+
+The later PR head update `1388b50f4dda88c74e0950c2479fbe37be0b2ae4` changed
+only this documentation file; no application source, migration, or test file
+changed. No additional Actions run was listed for that documentation-only
+commit at the time of this checkpoint.
 
 Cloudflare's Git integration reported a successful deployment for commit
 `6fa413cb257599c8508d8ab533050c54b471f986` and exposed a branch preview at
