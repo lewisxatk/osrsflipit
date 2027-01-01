@@ -4,7 +4,7 @@ import {
   buildHourlyHistoryRows,
 } from './market-volume.js';
 
-const DEFAULT_API = 'https://prices.runescape.wiki/api/v1/osrs';
+const DEFAULT_API = 'https://prices.runescape.wiki/api/v2/osrs';
 const DEFAULT_USER_AGENT = 'OSRS Hub market intelligence (contact via OSRS Hub)';
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -62,6 +62,6 @@ export async function fetchMarketSnapshot({
     capturedAt,
     ageMs: Math.max(0, ageMs),
     volumeSignalsAllowed: coverage.reliable,
-    source: 'OSRS Wiki Prices API /latest + /1h',
+    source: 'OSRS Wiki Prices API v2 /latest + /1h',
   };
 }
