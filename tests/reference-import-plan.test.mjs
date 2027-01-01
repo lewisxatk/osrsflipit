@@ -68,7 +68,8 @@ test('builds a write-free item import plan matching the osrs_items migration', (
 test('maps an explicit GE buy limit but does not invent a missing one', () => {
   const absent = plan();
   const present = plan({ records: [item({ buy_limit: 70 })] });
-  assert.equal(absent.rows.length, 0); // accepted plans expose rows only through the returned plan
+  assert.equal(absent.accepted, true);
+  assert.equal(absent.rows[0].ge_limit, null);
   assert.equal(present.rows[0].ge_limit, 70);
 });
 
