@@ -174,7 +174,7 @@ A fresh read-only test D1 audit reconfirmed:
 - `market_current` has 150 rows and zero rows with non-zero high/low volume.
 - `market_price_history`, `market_events`, and `market_hourly_stats`
   each have zero rows.
-- The migration ledger table is still absent.
+- All 35 application tables and all 18 indexes declared by migrations 0001–0006 are present, but the `d1_migrations` ledger table is still absent. Object-name parity is a strong consistency check, not sufficient proof of identical column definitions or migration execution order; no ledger entries were fabricated.
 - `PRAGMA quick_check` returns `ok`; `PRAGMA foreign_key_check` returns
   no violations.
 - One of six reference-data sources (prices) is marked healthy; the other five
