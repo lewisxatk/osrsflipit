@@ -93,8 +93,18 @@ credentials, does not call a Worker route and does not deploy. This is
 deliberate while the commercial-use rights for decoded game data remain
 unresolved.
 
-The first full cache download/decode run is the separate integration test.
-The regular unit-test/build workflow does not substitute for that run.
+The first full cache download/decode run reached the upstream decoder and
+exposed an optional-GameVal assumption: the selected cache had no sprite-name
+map for GameVal group 12, and the upstream code attempted to spread the
+missing result. A narrow, version-checked patch is now applied only to the
+temporary checkout: missing optional name maps for item, NPC, object, sprite,
+DB-table and DB-row groups fall back to empty maps. The patch does not create
+or infer game facts and aborts if the pinned source no longer matches the
+expected expressions.
+
+The second full cache decode run validates that compatibility patch. The
+regular unit-test/build workflow does not substitute for the full integration
+run.
 
 ## Status after this review
 
