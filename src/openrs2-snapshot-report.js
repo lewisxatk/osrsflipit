@@ -76,7 +76,14 @@ export function buildOpenRs2SnapshotReport({
       foreignKeyViolations: 0,
     },
     datasets: { items: measurements.items, npcs: measurements.npcs },
-    counts: { items: adapted.itemCount, npcs: adapted.npcCount, relations: relations.length },
+    counts: {
+      items: adapted.itemCount,
+      npcs: adapted.npcCount,
+      relations: adapted.relationshipCount,
+      sourceRelations: relations.length,
+      excludedSentinelEntities: adapted.excludedSentinelEntities,
+      excludedSentinelRelations: adapted.excludedSentinelRelations,
+    },
     rawDataPublished: false,
   };
 
