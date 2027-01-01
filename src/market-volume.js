@@ -47,7 +47,11 @@ export function joinLatestWithHourlyVolume(latestPayload, hourlyPayload) {
     const aggregate = hourly[rawId] || {};
     const highVolume = finiteNonNegative(aggregate.highPriceVolume);
     const lowVolume = finiteNonNegative(aggregate.lowPriceVolume);
-    const volumeKnown = highVolume !== null && lowVolume !== null;
+    const combinedVolume = highVolume !== null && lowVolume !== null
+      ? highVolume + lowVolume
+      : null;
+    // Two individually finite values can still overflow when added.
+    const volumeKnown = combinedVolume !== null && Number.isFinite(combinedVolume);
 
     result[String(id)] = {
       id,
@@ -59,7 +63,7 @@ export function joinLatestWithHourlyVolume(latestPayload, hourlyPayload) {
       avgLowPrice: finitePositive(aggregate.avgLowPrice),
       highPriceVolume: highVolume,
       lowPriceVolume: lowVolume,
-      totalVolume: volumeKnown ? highVolume + lowVolume : null,
+      totalVolume: volumeKnown ? combinedVolume : null,
       volumeKnown,
       volumeTimestamp: hourlyTimestamp,
     };
@@ -86,9 +90,11 @@ export function assessVolumeCoverage(latestPayload, hourlyPayload, options = {})
   const latestIds = Object.keys(latest);
   const known = latestIds.filter(id => {
     const row = hourly[id];
-    return row &&
-      finiteNonNegative(row.highPriceVolume) !== null &&
-      finiteNonNegative(row.lowPriceVolume) !== null;
+    if (!row) return false;
+    const highVolume = finiteNonNegative(row.highPriceVolume);
+    const lowVolume = finiteNonNegative(row.lowPriceVolume);
+    return highVolume !== null && lowVolume !== null &&
+      Number.isFinite(highVolume + lowVolume);
   }).length;
   const denominator = latestIds.length;
   const coverage = denominator ? known / denominator : 0;

@@ -163,3 +163,39 @@ test('formats midnight as hour zero in the Europe/London time zone', () => {
   });
   assert.equal(rows[0].localHour, 0);
 });
+
+
+test('rejects a complete-looking volume pair whose combined value overflows', () => {
+  const joined = joinLatestWithHourlyVolume(
+    { data: { '4151': { high: 100, low: 90 } } },
+    { timestamp: 1700000000, data: {
+      '4151': { highPriceVolume: Number.MAX_VALUE, lowPriceVolume: Number.MAX_VALUE },
+    } },
+  );
+  assert.equal(joined['4151'].volumeKnown, false);
+  assert.equal(joined['4151'].totalVolume, null);
+
+  const coverage = assessVolumeCoverage(
+    { data: { '4151': { high: 100 } } },
+    { data: { '4151': {
+      highPriceVolume: Number.MAX_VALUE,
+      lowPriceVolume: Number.MAX_VALUE,
+    } } },
+    { minimumItems: 1, minimumCoverage: 0 },
+  );
+  assert.equal(coverage.volumeItems, 0);
+  assert.equal(coverage.reliable, false);
+});
+
+test('omits history rows when combined traded volume overflows', () => {
+  const rows = buildHourlyHistoryRows({
+    timestamp: 1700000000,
+    data: { '4151': {
+      avgHighPrice: 100,
+      highPriceVolume: Number.MAX_VALUE,
+      avgLowPrice: 90,
+      lowPriceVolume: Number.MAX_VALUE,
+    } },
+  });
+  assert.deepEqual(rows, []);
+});
