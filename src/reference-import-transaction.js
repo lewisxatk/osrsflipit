@@ -145,7 +145,7 @@ export function prepareReferenceImportTransaction({
       nextCursor.completedRows !== nextCursor.itemsIndex + nextCursor.npcsIndex) {
     return { accepted: false, statements: [], reasons: [issue('cursor_revision_invalid')] };
   }
-  const parsedDay = typeof day === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(day)
+  const parsedDay = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
     ? Date.parse(day + 'T00:00:00.000Z')
     : NaN;
   if (!Number.isFinite(parsedDay) || new Date(parsedDay).toISOString().slice(0, 10) !== day) {
