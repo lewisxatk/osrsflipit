@@ -5,6 +5,7 @@ import {
   buildReferenceUpsertSql,
   prepareReferenceUpsertBatch,
 } from '../src/reference-import-sql.js';
+import { mergeReferenceImportRows } from '../src/reference-import-merge.js';
 import { referenceImportTargets } from '../src/reference-import-plan.js';
 
 const itemRow = () => ({
@@ -51,22 +52,32 @@ test('rejects missing and undefined columns rather than binding accidental nulls
 });
 
 test('prepares at most 100 parameterised statements and blocks an entire malformed batch', () => {
-  const good = prepareReferenceUpsertBatch('items', Array.from({ length: 100 }, (_, i) => itemRowWithId(i + 1)));
+  const makeMerge = rows => mergeReferenceImportRows({
+    dataset: 'items',
+    incomingRows: rows,
+    existingRows: [],
+  });
+  const good = prepareReferenceUpsertBatch('items', makeMerge(Array.from({ length: 100 }, (_, i) => itemRowWithId(i + 1))));
   assert.equal(good.accepted, true);
   assert.equal(good.statements.length, 100);
 
-  const tooMany = prepareReferenceUpsertBatch('items', Array.from({ length: 101 }, (_, i) => itemRowWithId(i + 1)));
+  const tooMany = prepareReferenceUpsertBatch('items', makeMerge(Array.from({ length: 101 }, (_, i) => itemRowWithId(i + 1))));
   assert.equal(tooMany.accepted, false);
   assert.equal(tooMany.statements.length, 0);
 
-  const malformed = prepareReferenceUpsertBatch('items', [itemRow(), { ...itemRow(), item_id: 0 }]);
+  const malformedMerge = makeMerge([itemRow(), { ...itemRow(), item_id: 0 }]);
+  const malformed = prepareReferenceUpsertBatch('items', malformedMerge);
   assert.equal(malformed.accepted, false);
   assert.equal(malformed.statements.length, 0);
 
-  const duplicate = prepareReferenceUpsertBatch('items', [itemRow(), itemRow()]);
+  const duplicateMerge = makeMerge([itemRow(), itemRow()]);
+  const duplicate = prepareReferenceUpsertBatch('items', duplicateMerge);
   assert.equal(duplicate.accepted, false);
   assert.equal(duplicate.statements.length, 0);
-  assert.ok(duplicate.reasons.some(reason => reason.code === 'row_id_duplicate'));
+
+  const rawRows = prepareReferenceUpsertBatch('items', [itemRow()]);
+  assert.equal(rawRows.accepted, false);
+  assert.ok(rawRows.reasons.some(reason => reason.code === 'merge_result_required'));
 });
 
 function itemRowWithId(id) {
