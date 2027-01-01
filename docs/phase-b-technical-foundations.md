@@ -300,12 +300,12 @@ deployment or production merge is implied by the presence of these modules.
 
 ## Latest verification checkpoint — 1 January 2027
 
-The latest full regression run is GitHub Actions #446 (workflow run ID
-53196228638) on commit
-`76cc39a69a1a82351b8c097e0778fdee2ca65c4f`: 298 tests passed, zero failed;
+The latest full application-code regression run is GitHub Actions #454
+(workflow run ID 53197296080) on commit
+`a180df72619d7c633943fc53670bed46df599991`: 308 tests passed, zero failed;
 the production build passed; and the versioned source/production bundle
-archive was packaged and uploaded successfully. Run #448 (workflow run ID
-53196400718) also passed after the documentation updates.
+archive was packaged and uploaded successfully. This run includes the
+OpenRS2 entity adapter, relation-integrity checks and D1 field-mapping tests.
 
 The latest application modules covered by run #446 include:
 - canonical reference snapshot measurement and manifest/freshness/checksum
@@ -317,19 +317,15 @@ The latest application modules covered by run #446 include:
   revision matches the selected complete cache and requires an explicit
   decoder-completion result for all required dataset families.
 
-The Cloudflare non-production branch preview for the OpenRS2 import wrapper
-code completed successfully (build UUID
-`fa2b4185-cd23-4ac2-a984-499641379d6a`). It was built from commit
-`3f38173cd1839a1efcae8257a41ec6dbe7d40695`, which contains the same
-application code; the following commit `76cc39a` added the final regression
-tests. Preview URL:
+The Cloudflare non-production preview for the previous OpenRS2
+revision/import wrapper completed successfully (build UUID
+`fa2b4185-cd23-4ac2-a984-499641379d6a`). The newer entity-adapter code is
+included in the latest queued branch build for documentation commit
+`baf49a02e0902e5650197874eb97e087e5f0d7ea` (build UUID
+`caa87ef4-f410-4528-81bb-9c9d28f151eb`). Preview URL:
 `https://phase-b-technical-foundations-osrsflipit.prices-app.workers.dev`.
-The latest docs-only branch head
-`379db23c864475282326e4a6d89ce387cc3052f3` has a separate Cloudflare build
-queued/initializing at this checkpoint (UUID
-`f399061d-a21e-4f81-9547-d781910ef22f`). The branch preview is non-production,
-not the stable test Worker, and does not prove live API or D1 routes are
-healthy.
+This remains a non-production branch preview, not the stable test Worker, and
+does not prove live API or D1 routes are healthy.
 
 The successful GitHub build still reports existing frontend/tooling warnings:
 - esbuild reports a CSS syntax warning for a literal escaped newline before a
@@ -377,6 +373,10 @@ The current reference-data pre-import path is composed of:
   decoder output's exact revision ID/build, requires an explicit decoder
   completion result for every required dataset family, uses the source cache
   timestamp for freshness and then runs the generic import preparation path.
+- `src/openrs2-entity-adapter.js`: adapts the actual decoded entity/relation
+  arrays into item/NPC import records, preserves original source data and typed
+  relations, validates both relationship endpoints, and never collapses links
+  into the singular legacy `linked_id` field.
 - `src/reference-snapshot-measure.js`: deterministic canonical JSON
   measurements (sorted object keys, preserved array order, SHA-256 and byte
   length), with rejection of unsupported JSON shapes.
