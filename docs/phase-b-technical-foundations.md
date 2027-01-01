@@ -123,12 +123,19 @@ automatic-apply permission, even when the ledger appears clean. It is an
 assessment tool only; migration execution always remains a separate reviewed
 operation.
 
-The test database did not contain a `d1_migrations` table even though the
-existing application tables and the current market-history table were already
-present. Therefore a blind `wrangler d1 migrations apply` could replay SQL
-against an existing schema. No migration was run and no ledger was created.
-Manual reconciliation must establish which historical migrations actually ran
-before the ledger is repaired.
+The test database does not contain a `d1_migrations` table. A read-only
+comparison of the six repository migrations against D1's stored
+`sqlite_master` definitions matched all 53 expected application objects:
+35 tables and 18 indexes, with no missing objects, unexpected application
+objects, or normalized SQL-definition mismatches. The comparison excluded
+Cloudflare/SQLite internal objects and normalized whitespace plus
+`IF NOT EXISTS` clauses.
+
+This establishes final schema-definition parity, including column and
+constraint declarations. It does not establish which commands originally ran
+or their historical order because the migration ledger is absent. No migration
+was run and no ledger was created or fabricated. A migration-ledger repair
+remains a separate reviewed operation.
 
 ## Test database data-source snapshot
 
@@ -189,7 +196,7 @@ A fresh read-only test D1 audit reconfirmed:
   than missing.
 - `market_price_history`, `market_events`, and `market_hourly_stats`
   each have zero rows.
-- All 35 application tables and all 18 indexes declared by migrations 0001–0006 are present, but the `d1_migrations` ledger table is still absent. Object-name parity is a strong consistency check, not sufficient proof of identical column definitions or migration execution order; no ledger entries were fabricated.
+- A normalized read-only SQL comparison matched all 53 expected `CREATE TABLE`/`CREATE INDEX` objects from migrations 0001–0006 against D1: 35 tables and 18 indexes, with zero missing, extra, or definition-mismatched objects. The `d1_migrations` ledger remains absent, so historical execution order is still unproven; no ledger entries were fabricated.
 - The previous read-only integrity check returned `ok` for
   `PRAGMA quick_check`; `PRAGMA foreign_key_check` returned no violations.
 - One of six reference-data sources (prices) remains marked healthy; the other
