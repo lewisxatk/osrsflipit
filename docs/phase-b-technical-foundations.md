@@ -430,9 +430,25 @@ The first executable cache-decoding pipeline is now in the branch:
 The workflow intentionally does not upload a raw-data artifact, write to D1,
 call a Worker route or deploy anything. This avoids publishing decoded game
 content from the public repository while commercial redistribution rights are
-unresolved. The first full decoder run is being validated separately; a green
-unit-test/build workflow alone does not prove the cache download and decode
-succeeded.
+unresolved. The first full decoder run exposed an upstream compatibility defect:
+`GameVal.all(cache, 12)` returned no sprite-name map for the selected cache,
+but the pinned decoder spread the result without a fallback and threw
+`TypeError: (intermediate value) is not iterable`. The cache download,
+archive extraction, dependency installation and initial item/NPC decode steps
+had completed before that failure.
+
+To address this without maintaining a broad upstream fork,
+`src/openrs2-decoder-patch.js` applies six exact, version-checked replacements
+to the temporary upstream checkout. Missing optional item/NPC/object/sprite/
+DB-table/DB-row GameVal name maps become empty maps; no entity or combat data
+is fabricated. The patcher aborts if any expected upstream expression is
+missing or appears more than once, so an upstream source change cannot be
+silently patched at the wrong location. A dedicated test covers all six
+replacements and the fail-closed source-drift case.
+
+The workflow applies this compatibility patch only to the ephemeral checkout
+before running the decoder again. A green unit-test/build workflow alone does
+not prove the cache download and decode succeeded.
 
 
 `src/openrs2-entity-adapter.js` maps the decoded cache shape into the
