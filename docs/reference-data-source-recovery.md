@@ -108,8 +108,12 @@ and relation decoding, leaving optional tables, sprites, guides and maps out
 of this first reference-data pipeline. The patch is applied only to the
 temporary pinned upstream checkout and fails closed if its expected source
 expressions change. The second full cache decode run validates this narrower
-core-data path. The regular unit-test/build workflow does not substitute for
-the full integration run.
+core-data path. The adapter also excludes explicit cache ID-zero sentinel entities and
+relationships involving ID zero because the existing D1 import contract
+requires positive primary keys. These exclusions are counted in the
+metadata-only report; other invalid IDs and unresolved relationship endpoints
+still block the snapshot. The regular unit-test/build workflow does not
+substitute for the full integration run.
 
 ## Status after this review
 
