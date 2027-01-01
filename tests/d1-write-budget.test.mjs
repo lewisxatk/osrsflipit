@@ -33,7 +33,21 @@ test('aggregates fully observed batch metadata without undercounting index write
     observedStatements: 3,
     unobservedStatements: 0,
     complete: true,
+    overflowed: false,
   });
+});
+
+test('fails closed when the sum of valid D1 counters exceeds safe integer precision', () => {
+  const usage = aggregateD1WriteUsage([
+    { meta: { rows_written: Number.MAX_SAFE_INTEGER } },
+    { meta: { rows_written: 1 } },
+  ]);
+  assert.equal(usage.totalRowsWritten, null);
+  assert.equal(usage.knownRowsWritten, null);
+  assert.equal(usage.complete, false);
+  assert.equal(usage.overflowed, true);
+  assert.equal(usage.observedStatements, 2);
+  assert.equal(usage.unobservedStatements, 0);
 });
 
 test('does not turn a batch statement with missing metadata into zero writes', () => {
