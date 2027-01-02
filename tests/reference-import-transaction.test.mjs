@@ -179,6 +179,54 @@ test('flags a committed batch when measured D1 writes exceed the reservation est
   assert.equal(verified.actualRowsWritten, 18);
 });
 
+test('allows a second atomic batch after the first advances budget and checkpoint', () => {
+  const db = createDb();
+  const first = makeTransaction({ rows: [item(1), item(2)] });
+  const firstResults = executeBatch(db, first);
+  assert.equal(verifyReferenceImportTransactionResults(
+    firstResults, 2, first.estimatedRowsWritten
+  ).accepted, true);
+
+  const firstCheckpoint = {
+    schemaVersion: 1,
+    revision: 'build-243-cache-2807',
+    itemsIndex: 4,
+    npcsIndex: 0,
+    completedRows: 4,
+  };
+  const secondCursor = { ...firstCheckpoint, itemsIndex: 5, completedRows: 5 };
+  const secondMerge = mergeReferenceImportRows({
+    dataset: 'items',
+    incomingRows: [item(3)],
+    existingRows: [],
+  });
+  const second = prepareReferenceImportTransaction({
+    dataset: 'items',
+    mergeResult: secondMerge,
+    runId: 'build-243-cache-2807:items:4-5:2027-01-01',
+    revision: 'build-243-cache-2807',
+    day: '2027-01-01',
+    expectedCheckpointJson: JSON.stringify({
+      completedRows: 4,
+      itemsIndex: 4,
+      npcsIndex: 0,
+      revision: 'build-243-cache-2807',
+      schemaVersion: 1,
+    }),
+    nextCursor: secondCursor,
+    softLimit: 25000,
+    estimatedRowsWritten: 9,
+    updatedAt: 1001,
+  });
+  assert.equal(second.accepted, true);
+  const secondResults = executeBatch(db, second);
+  assert.equal(verifyReferenceImportTransactionResults(
+    secondResults, 1, second.estimatedRowsWritten
+  ).accepted, true);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM osrs_items").get().n, 3);
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='d1_write_budget'").get().value).writes, 19);
+});
+
 test('result verifier rejects partial or missing D1 batch results', () => {
   assert.equal(verifyReferenceImportTransactionResults([], 1).accepted, false);
   assert.equal(verifyReferenceImportTransactionResults([{ meta: { changes: 1 } }], 1).accepted, false);
