@@ -1,0 +1,81 @@
+name: Build OpenRS2 reference snapshot report
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - phase-b/technical-foundations
+    paths:
+      - '.github/workflows/openrs2-snapshot.yml'
+      - 'scripts/run-openrs2-cache-build.mjs'
+      - 'scripts/simulate-openrs2-import.mjs'
+      - 'src/reference-import-executor.js'
+      - 'src/reference-import-transaction.js'
+      - 'src/reference-import-cursor.js'
+      - 'src/reference-import-merge.js'
+      - 'src/reference-import-plan.js'
+      - 'src/reference-import-sql.js'
+      - 'src/d1-write-budget.js'
+      - 'src/openrs2-cache.js'
+      - 'src/openrs2-entity-adapter.js'
+      - 'src/openrs2-snapshot-report.js'
+      - 'src/openrs2-decoder-patch.js'
+      - 'scripts/patch-openrs2-decoder.mjs'
+      - 'src/reference-snapshot-measure.js'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openrs2-reference-snapshot-v2
+  cancel-in-progress: true
+
+jobs:
+  decode:
+    name: Decode isolated OpenRS2 cache and validate snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out OSRS Hub pipeline
+        uses: actions/checkout@v4
+
+      - name: Check out pinned upstream decoder
+        uses: actions/checkout@v4
+        with:
+          repository: osrs-api/osrs-api
+          ref: fcaebdb47996a53f7df37fb744fbe8ef9c8434a8
+          path: upstream
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.29.0
+          run_install: false
+
+      - name: Install pinned decoder dependencies
+        working-directory: upstream
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply narrow optional-GameVal compatibility patch
+        env:
+          OPENRS2_SERVER_DIR: ${{ github.workspace }}/upstream/packages/server
+        run: node scripts/patch-openrs2-decoder.mjs
+
+      - name: Decode and validate current complete cache
+        env:
+          OPENRS2_SERVER_DIR: ${{ github.workspace }}/upstream/packages/server
+          OPENRS2_UPSTREAM_COMMIT: fcaebdb47996a53f7df37fb744fbe8ef9c8434a8
+          OPENRS2_REPORT_PATH: ${{ github.workspace }}/openrs2-snapshot-report.json
+        run: node scripts/run-openrs2-cache-build.mjs
+
+      - name: Add metadata-only report to job summary
+        if: success()
+        run: |
+          echo '## OpenRS2 snapshot report' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Only cache metadata, record counts, checksums and dry-run simulation totals are retained. Raw decoded game data is not uploaded.' >> "$GITHUB_STEP_SUMMARY"
+          cat openrs2-snapshot-report.json >> "$GITHUB_STEP_SUMMARY"
