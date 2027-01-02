@@ -62,6 +62,32 @@ async function readMeta(db) {
   };
 }
 
+async function readIndexCount(db, table) {
+  const allowed = new Set(['data_meta', 'osrs_items', 'osrs_npcs']);
+  if (!allowed.has(table)) throw new Error('Unsupported import table.');
+  const result = await db.prepare('PRAGMA index_list(' + table + ')').all();
+  const rows = rowsFromResult(result);
+  if (!rows) throw new Error('D1 index metadata query returned an invalid result.');
+  return rows.length;
+}
+
+async function readWriteCosts(db) {
+  const [itemIndexes, npcIndexes, metaIndexes] = await Promise.all([
+    readIndexCount(db, 'osrs_items'),
+    readIndexCount(db, 'osrs_npcs'),
+    readIndexCount(db, 'data_meta'),
+  ]);
+  return {
+    rowWriteCosts: {
+      items: 1 + itemIndexes,
+      npcs: 1 + npcIndexes,
+    },
+    // Four metadata mutations reserve/finalise the budget, reservation and
+    // checkpoint. Count one table row plus all its indexes for each.
+    transactionWriteOverhead: 4 * (1 + metaIndexes),
+  };
+}
+
 async function readExistingRows(db, dataset, rows) {
   const target = referenceImportTargets[dataset];
   const idColumn = dataset === 'items' ? 'item_id' : 'npc_id';
@@ -120,6 +146,12 @@ export async function executeNextReferenceImportBatch({
     return { accepted: false, status: 'blocked', reasons: [issue('budget_state_invalid')] };
   }
 
+  let writeCosts;
+  try {
+    writeCosts = await readWriteCosts(db);
+  } catch {
+    return { accepted: false, status: 'blocked', reasons: [issue('index_metadata_read_failed')] };
+  }
   const plan = planReferenceImportDay({
     revision,
     items,
@@ -128,6 +160,7 @@ export async function executeNextReferenceImportBatch({
     dailyWrites: state.budget.writes,
     softLimit: state.config.softLimit,
     batchSize,
+    ...writeCosts,
   });
   if (!plan.accepted) {
     return { accepted: false, status: 'blocked', reasons: plan.reasons };
@@ -171,6 +204,7 @@ export async function executeNextReferenceImportBatch({
     expectedCheckpointJson: state.checkpointJson,
     nextCursor: batch.cursorAfter,
     softLimit: state.config.softLimit,
+    estimatedRowsWritten: batch.estimatedRowsWritten,
     updatedAt: nowMs,
   });
   if (!transaction.accepted) {
