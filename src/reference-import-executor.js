@@ -261,7 +261,34 @@ export async function executeNextReferenceImportBatch({
     }
   }
   if (!verified.accepted) {
-    return { accepted: false, status: verified.status, reasons: [issue(verified.reason)] };
+    let currentState = null;
+    try {
+      const refreshed = await readMeta(db);
+      if (refreshed.accepted) {
+        currentState = {
+          budgetDay: refreshed.budget.day,
+          dailyWrites: refreshed.budget.writes,
+          configuredSoftLimit: refreshed.config.softLimit,
+          checkpoint: refreshed.checkpoint,
+          reservationStatus: refreshed.reservation?.status ?? null,
+        };
+      }
+    } catch {
+      // Preserve the original guarded transaction result if diagnostics fail.
+    }
+    return {
+      accepted: false,
+      status: verified.status,
+      reasons: [issue(verified.reason)],
+      diagnostics: {
+        day: today,
+        dataset: batch.dataset,
+        startIndex: batch.startIndex,
+        endIndex: batch.endIndex,
+        estimatedRowsWritten: transaction.estimatedRowsWritten,
+        currentState,
+      },
+    };
   }
 
   return {
