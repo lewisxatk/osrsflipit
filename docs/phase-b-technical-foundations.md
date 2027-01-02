@@ -710,16 +710,39 @@ These validation runs do not establish permission for commercial redistribution.
 The Reboxed exports are Wiki-derived and remain behind the licensing review
 gate. No test D1 import or Worker integration was performed.
 
+## Stable test Worker smoke check — 2 January 2027
+
+The read-only GitHub Actions smoke workflow #2 (run ID `53298920829`)
+successfully checked the stable test Worker from a clean GitHub runner:
+- `GET /`: 200, HTML response (4,883 bytes).
+- `GET /api/data/health`: 401 with `adminRequired: true`.
+- `GET /api/data/knowledge`: 401 with `adminRequired: true`.
+
+The two data endpoints are admin-gated, so their unauthenticated 401
+responses are the expected negative-auth result, not a public API outage.
+The workflow records only status, content type, byte count, redirect state
+and top-level JSON keys; it does not log response values or credentials.
+It performs GET requests only and confirms `writesPerformed: false`,
+`adminRoutesAccessed: false`, `syncEndpointInvoked: false`,
+`d1Modified: false`, and `deployed: false`.
+
+This verifies the homepage and unauthenticated denial on these two GET routes.
+It does **not** verify successful admin authentication or prove that
+`POST /api/data/sync` requires a valid admin session. That write endpoint was
+not invoked; POST protection remains a sign-off blocker.
+
 ## Phase B acceptance status
 
 The isolated data-quality, resilience, cache-decoding, import-preflight,
 enrichment-merge, budget-planning, transaction, executor and supplemental
 source-overlay modules are implemented and CI-verified. Latest Phase B push
-validation run #555 (workflow run ID `53298224807`), head
-`4de5dc2264efc7bef3320a319d5ea157c67e5c93`, passed 375 tests, zero failed,
+validation run #562 (workflow run ID `53298920777`), head
+`61915319d44a4677c0a17801e52f4601198b6c18`, passed 376 tests, zero failed,
 with the production build, versioned archive packaging and archive upload.
-The OpenRS2 snapshot workflow #28 and Reboxed source workflow #7 both completed
-successfully with metadata-only reports and no live D1 writes.
+The OpenRS2 snapshot workflow #28 and Reboxed source workflow #8 both completed
+successfully with metadata-only reports and no live D1 writes. The stable
+test Worker read-only smoke workflow #2 also passed, confirming homepage 200
+and admin-gated 401 responses on the health and knowledge GET routes.
 
 The public decoder's MIT licence covers its source code, not a blanket
 right to redistribute the decoded OSRS cache data. The upstream project says
