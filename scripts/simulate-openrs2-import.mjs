@@ -208,7 +208,7 @@ export async function simulateOpenRs2ReferenceImport({
       });
 
       if (!result.accepted) {
-        throw new Error('Simulation stopped at ' + result.status + ': ' + JSON.stringify(result.reasons));
+        throw new Error('Simulation stopped at ' + result.status + ': ' + JSON.stringify(result));
       }
       if (result.status === 'complete') break;
 
