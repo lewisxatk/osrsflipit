@@ -3,6 +3,16 @@ const isRecord = value => value !== null && typeof value === 'object' && !Array.
 const issue = (code, details = {}) => ({ code, ...details });
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+const ITEM_NULLABLE_NUMERIC_ALIASES = [
+  'value', 'cost', 'high_alch', 'highalch', 'buy_limit', 'ge_limit',
+];
+
+function omitUnknownNumericAliases(record) {
+  for (const field of ITEM_NULLABLE_NUMERIC_ALIASES) {
+    if (own(record, field) && record[field] === null) delete record[field];
+  }
+}
+
 const ITEM_FIELDS_TO_OMIT_WHEN_INCOMPLETE = [
   'examine', 'members', 'tradeable', 'tradeable_on_ge', 'stackable',
   'stacked', 'noted', 'noteable', 'linked_id_item', 'linked_id_noted',
@@ -95,6 +105,10 @@ function adaptKeyedExport(exportData, dataset) {
         strippedBase64Icons += 1;
       }
       delete record.icon;
+      // Reboxed uses explicit JSON null for unknown alchemy/GE values. The
+      // canonical planner treats a present null numeric alias as malformed;
+      // omit only those explicit unknowns so the merge layer preserves D1.
+      omitUnknownNumericAliases(record);
       if (record.incomplete === true) {
         for (const field of ITEM_FIELDS_TO_OMIT_WHEN_INCOMPLETE) delete record[field];
       }
