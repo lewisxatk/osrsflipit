@@ -29,7 +29,8 @@ SET value = json_set(value, '$.writes',
 WHERE key = 'd1_write_budget'
   AND json_type(value, '$.day') = 'text'
   AND json_extract(value, '$.day') = ?
-  AND json_type(value, '$.writes') = 'integer'
+  AND json_type(value, '$.writes') IN ('integer', 'real')
+  AND CAST(json_extract(value, '$.writes') AS INTEGER) = json_extract(value, '$.writes')
   AND CAST(json_extract(value, '$.writes') AS INTEGER) + ? <= ?
   AND CAST(json_extract(
     (SELECT value FROM data_meta WHERE key = 'd1_writer_config'),
