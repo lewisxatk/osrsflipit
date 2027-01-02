@@ -10,6 +10,7 @@ on:
       - 'scripts/run-reboxed-source-check.mjs'
       - 'scripts/simulate-openrs2-import.mjs'
       - 'src/reboxed-reference-adapter.js'
+      - 'src/reboxed-enrichment-overlay.js'
       - 'src/reference-import-executor.js'
       - 'src/reference-import-transaction.js'
       - 'src/reference-import-cursor.js'
