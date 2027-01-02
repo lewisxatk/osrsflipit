@@ -222,7 +222,23 @@ export async function executeNextReferenceImportBatch({
     return { accepted: false, status: 'failed', reasons: [issue('d1_atomic_batch_failed')] };
   }
 
-  const verified = verifyReferenceImportTransactionResults(results, transaction.writeCount);
+  const verified = verifyReferenceImportTransactionResults(
+    results,
+    transaction.writeCount,
+    transaction.estimatedRowsWritten,
+  );
+  if (!verified.accepted && verified.status === 'committed_usage_estimate_exceeded') {
+    return {
+      accepted: false,
+      committed: true,
+      status: 'committed_usage_estimate_exceeded',
+      rowsWritten: transaction.writeCount,
+      estimatedRowsWritten: transaction.estimatedRowsWritten,
+      actualRowsWritten: verified.actualRowsWritten,
+      cursor: batch.cursorAfter,
+      reasons: [issue('d1_write_estimate_was_not_conservative')],
+    };
+  }
   if (!verified.accepted && verified.status === 'uncertain') {
     try {
       const refreshed = await readMeta(db);
