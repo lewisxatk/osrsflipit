@@ -49,6 +49,12 @@ function createD1({ writes = 0, softLimit = 25000, checkpoint = null, reservatio
   return {
     prepare(sql) {
       return {
+        async all() {
+          return db.prepare(sql).all();
+        },
+        run(...values) {
+          return db.prepare(sql).run(...values);
+        },
         bind(...values) {
           return {
             sql,
