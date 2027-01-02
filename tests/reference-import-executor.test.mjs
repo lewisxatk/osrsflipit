@@ -84,7 +84,7 @@ test('executes exactly one item batch and preserves existing Wiki enrichment', a
   const result = await executeNextReferenceImportBatch({
     db, revision, items: [item(1), item(2)], npcs: [npc(415)], nowMs,
   });
-  assert.equal(result.accepted, true);
+  assert.equal(result.accepted, true, JSON.stringify(result));
   assert.equal(result.status, 'batch_committed');
   assert.equal(result.dataset, 'items');
   assert.equal(result.rowsWritten, 2);
