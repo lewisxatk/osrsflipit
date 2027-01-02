@@ -583,11 +583,22 @@ the budget reservation and checkpoint together. The result verifier requires
 every statement to report exactly one change.
 
 The transaction protocol has in-memory SQLite integration tests covering
-successful commit, exhausted budget, stale checkpoint rejection and rollback
-on an UPSERT failure. The SQL statement forms were also submitted as
-read-only `EXPLAIN` queries against the live test D1; all parsed successfully
-with `changed_db: false` and `rows_written: 0`. This was syntax validation
-only; the transaction was not executed against D1.
+successful commit, exhausted budget, stale checkpoint rejection, rollback
+on an UPSERT failure, consecutive batches, and snapshot revision rollover.
+
+The reservation carries a persistent run-level state. Each non-final batch
+changes it to `running`; the last batch changes it to `completed`. A running
+import can resume only with its exact source revision and checkpoint. A
+different revision is blocked until the prior run has a completed marker
+whose revision matches the stored checkpoint. Only then can the new revision
+start at a fresh cursor while compare-and-swapping the old checkpoint. Legacy
+`committed` reservations may resume their original revision, but cannot be
+assumed complete for a different revision; they require manual reconciliation.
+
+The SQL statement forms were also submitted as read-only `EXPLAIN` queries
+against the live test D1; all parsed successfully with `changed_db: false`
+and `rows_written: 0`. This was syntax validation only; the transaction
+was not executed against D1.
 
 `src/reference-import-executor.js` now orchestrates exactly one bounded
 batch: it reads the current budget/config/checkpoint, inspects live index
@@ -597,8 +608,9 @@ runs the enrichment merge, prepares the guarded transaction and submits one
 `meta.rows_written`; if actual usage exceeds the conservative reservation,
 it reports that the batch committed but blocks further automatic work. The
 executor is covered by a SQLite-backed D1 binding mock for success, resume,
-budget exhaustion, active reservation, stale revision and preservation of
-existing Wiki enrichment.
+budget exhaustion, active reservation, stale revision, running-revision lock,
+completed-revision rollover, legacy completion safeguards and preservation
+of existing Wiki enrichment.
 
 The executor accepts a D1 binding and in-memory snapshot arrays, but it has
 not been connected to the deployed Worker or invoked against live test D1.
@@ -654,10 +666,11 @@ fractional write counts.
 
 The isolated data-quality, resilience, cache-decoding, import-preflight,
 enrichment-merge, budget-planning, transaction and executor modules are
-implemented and CI-verified. Latest CI run #534 (workflow run ID
-53225418275) passed 358 tests, zero failed, with the production build,
+implemented and CI-verified. Latest CI run #542 (workflow run ID
+53226411973) passed 363 tests, zero failed, with the production build,
 versioned archive packaging and archive upload. The isolated full import
-simulation also completed successfully on cache 2807/build 243.
+simulation also completed successfully on cache 2807/build 243, including
+the run-level revision lock and six-day rollover.
 
 The public decoder's MIT licence covers its source code, not a blanket
 right to redistribute the decoded OSRS cache data. The upstream project says
