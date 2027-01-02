@@ -584,23 +584,55 @@ every statement to report exactly one change.
 
 The transaction protocol has in-memory SQLite integration tests covering
 successful commit, exhausted budget, stale checkpoint rejection and rollback
-on an UPSERT failure. The five SQL statement forms were also submitted as
+on an UPSERT failure. The SQL statement forms were also submitted as
 read-only `EXPLAIN` queries against the live test D1; all parsed successfully
 with `changed_db: false` and `rows_written: 0`. This was syntax validation
 only; the transaction was not executed against D1.
 
-The merge helper is tested but is not connected to a D1 writer. No rows have
-been inserted, updated or deleted. The next integration boundary is a secure,
-reviewable transfer and test-only importer that can read existing D1 rows,
-apply this merge policy, respect the 25,000-row daily write budget and resume
-safely without resetting the database.
+`src/reference-import-executor.js` now orchestrates exactly one bounded
+batch: it reads the current budget/config/checkpoint, inspects live index
+counts, plans one cost-aware batch, reads only the matching existing rows,
+runs the enrichment merge, prepares the guarded transaction and submits one
+`D1Database.batch()`. It checks the returned statement changes and observed
+`meta.rows_written`; if actual usage exceeds the conservative reservation,
+it reports that the batch committed but blocks further automatic work. The
+executor is covered by a SQLite-backed D1 binding mock for success, resume,
+budget exhaustion, active reservation, stale revision and preservation of
+existing Wiki enrichment.
+
+The executor accepts a D1 binding and in-memory snapshot arrays, but it has
+not been connected to the deployed Worker or invoked against live test D1.
+No rows have been inserted, updated or deleted. The remaining integration
+boundary is the secure transfer of a validated private snapshot to a
+test-only import runner, plus the required data-use/licensing decision. The
+raw snapshot remains in the isolated decoder process and no public artifact
+contains decoded records.
 
 ## Phase B acceptance status
 
-The pure data-quality and resilience modules are implemented and CI-verified.
-The phase is **not complete for deployment** until the live Worker integration,
-admin-secret handling, public sync authorization, reference-data recovery,
-migration-ledger reconciliation, and stable test-environment smoke tests have
-been completed. These are blocked on a narrowly scoped Worker change; the
-current GitHub edit path replaces the entire monolithic Worker file, and no
-safe partial-edit mechanism was available in this pass.
+The isolated data-quality, resilience, cache-decoding, import-preflight,
+enrichment-merge, budget-planning and atomic-transaction modules are
+implemented and CI-verified. The Phase B branch currently passes 353
+regression tests, a production build and versioned archive packaging.
+
+The phase is **not ready for sign-off or deployment** until all of the
+following are completed:
+1. Agree the legal/data-use basis before decoded cache data is promoted to
+   any public-facing database or artifact.
+2. Establish a private, authenticated transfer from the isolated snapshot
+   builder to a dedicated test-only import runner; test the executor against
+   the actual test D1 binding without involving production.
+3. Resolve the missing D1 migration ledger through manual reconciliation;
+   the schema comparison alone does not prove historical migration order.
+4. Migrate admin credentials to Cloudflare secrets and enforce authenticated
+   admin access on every data-sync/write route, including the public sync
+   endpoint.
+5. Integrate the Phase B modules through a narrowly scoped Worker patch and
+   run independent test-environment API/admin smoke checks.
+6. Repeat all checks after integration and obtain explicit approval before
+   any production merge or deployment.
+
+The deployed Worker is monolithic and the available GitHub edit mechanism
+replaces the whole file. The Worker was therefore deliberately left
+untouched rather than risking unrelated code. In particular, the integration
+path remains blocked; no Discord code was inspected or changed.
