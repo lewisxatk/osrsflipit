@@ -612,8 +612,20 @@ contains decoded records.
 
 The isolated data-quality, resilience, cache-decoding, import-preflight,
 enrichment-merge, budget-planning and atomic-transaction modules are
-implemented and CI-verified. The Phase B branch currently passes 353
-regression tests, a production build and versioned archive packaging.
+implemented and CI-verified. The latest confirmed CI run (#531) passed 357
+tests, zero failed, with the production build and versioned archive
+packaging. The next regression run is validating the consecutive-batch
+budget guard and the full import-simulation harness.
+
+The public decoder's MIT licence covers its source code, not a blanket
+right to redistribute the decoded OSRS cache data. The upstream project says
+it does not bundle or redistribute game data; Jagex's March 2026 terms reserve
+IP rights in Jagex data and restrict use/distribution, while its fan-site
+rules require compliance with the terms and permission for content copied
+from Jagex websites. This does not settle all legal treatment of factual
+cache-derived fields, so the safe decision is to keep the decoded payload
+ephemeral and private pending a documented data-use review. No raw data is
+included in public artifacts or source commits.
 
 The phase is **not ready for sign-off or deployment** until all of the
 following are completed:
