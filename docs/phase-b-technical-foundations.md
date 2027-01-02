@@ -537,11 +537,33 @@ has committed; an interrupted run can resume from the last persisted
 `cursorAfter` without skipping or repeating IDs. It plans items first, then
 NPCs, and never deletes rows.
 
-At the latest read-only budget check, `data_meta.d1_write_budget` showed
-2,838 writes for 1 January 2027 and `d1_writer_config.softLimit` was 25,000.
-For the 52,122-row snapshot, the planner therefore schedules 22,162 rows in
-the remaining first-day budget, 25,000 on the next day and 4,960 on the third
-day. This is a dry-run calculation, not a reservation or write.
+A more conservative budget review corrected the earlier record-count
+only schedule. The read-only test D1 check on 2 January 2027 showed
+`d1_write_budget` at 273 writes and `d1_writer_config.softLimit` at 25,000.
+Live index inspection found two secondary indexes on `osrs_items`, one on
+`osrs_npcs`, and one primary-key index on `data_meta`. Because D1's
+`meta.rows_written` includes index writes, reserving one write per imported
+record would undercount actual usage.
+
+The executor now reads the live index counts before planning. It conservatively
+estimates each item UPSERT as three writes (table row plus two indexes), each
+NPC UPSERT as two writes (table row plus one index), and reserves eight
+additional writes for the four metadata mutations in each atomic batch (each
+metadata row plus its key index). It reserves this estimated D1 write cost,
+not just the number of imported records. It also compares the returned
+`meta.rows_written` totals against the estimate; an unexpected overrun is
+reported as a committed-but-blocked outcome so the caller stops rather than
+blindly continuing.
+
+Using the 52,122-row snapshot and the 25,000-row daily soft limit, with the
+2 January budget already at 273, this conservative model plans approximately
+six days: day 1, 8,026 items; day 2, 8,114 items; day 3, 8,114 items; day 4,
+8,114 items; day 5, the remaining 2,727 items plus 7,977 NPCs; and day 6,
+the remaining 9,050 NPCs. Estimated daily writes are 24,726; 24,998; 24,998;
+24,998; 24,999; and 18,828 respectively. These are planning estimates based
+on the currently observed index structure, not a D1 reservation or actual
+writes. Any schema/index drift blocks or changes the plan, and other D1
+activity can reduce the available budget.
 
 `src/reference-import-sql.js` builds fixed-schema, parameterised UPSERT
 statements in the migration column order. Its batch-preparation function
