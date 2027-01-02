@@ -34,6 +34,15 @@ async function readPinnedExport(path, label, minimumBytes) {
   return { parsed, bytes: metadata.size, sha256 };
 }
 
+function summarizeReasons(reasons) {
+  const counts = {};
+  for (const reason of reasons ?? []) {
+    const code = typeof reason?.code === 'string' ? reason.code : 'unknown';
+    counts[code] = (counts[code] ?? 0) + 1;
+  }
+  return { total: (reasons ?? []).length, counts, examples: (reasons ?? []).slice(0, 20) };
+}
+
 async function main() {
   const itemPath = process.env.REBOXED_ITEMS_PATH ?? '../reboxed-items/docs/items-complete.json';
   const monsterPath = process.env.REBOXED_MONSTERS_PATH ?? '../reboxed-monsters/docs/monsters-complete.json';
@@ -83,8 +92,8 @@ async function main() {
   const preparedNpcs = prepareReferenceImport({ ...common, dataset: 'npcs' });
   if (!preparedItems.accepted || !preparedNpcs.accepted) {
     throw new Error('Reboxed reference preflight failed: ' + JSON.stringify({
-      items: preparedItems.reasons,
-      npcs: preparedNpcs.reasons,
+      items: summarizeReasons(preparedItems.reasons),
+      npcs: summarizeReasons(preparedNpcs.reasons),
     }));
   }
 
@@ -112,6 +121,12 @@ async function main() {
       monsters: { sha: MONSTER_COMMIT, date: MONSTER_COMMIT_DATE, fileBytes: monstersFile.bytes, fileSha256: monstersFile.sha256 },
     },
     datasets: adapted.metadata,
+    sourceRole: {
+      intendedUse: 'supplemental-enrichment-only',
+      standaloneCoreReplacementRecommended: false,
+      incompleteNpcRecordsRemainNonAuthoritative: true,
+      rationale: 'The cache-derived pipeline remains the broad core source; Reboxed is Wiki-derived enrichment with substantial per-record incompleteness.',
+    },
     importPreflight: {
       items: { accepted: true, recordCount: preparedItems.importPlan.recordCount, batchCount: preparedItems.importPlan.batchCount },
       npcs: { accepted: true, recordCount: preparedNpcs.importPlan.recordCount, batchCount: preparedNpcs.importPlan.batchCount },
@@ -119,6 +134,7 @@ async function main() {
       liveD1SchemaVerified: false,
     },
     simulation: {
+      scope: 'mechanical-importer-rehearsal-only-not-a-source-promotion',
       accepted: simulation.accepted,
       records: simulation.counts.total,
       items: simulation.counts.items,
