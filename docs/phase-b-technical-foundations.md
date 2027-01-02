@@ -668,6 +668,48 @@ guard that had blocked the second same-day batch; the guard now accepts
 integer-valued JSON stored as either SQLite integer or real while rejecting
 fractional write counts.
 
+## Reboxed static source and enrichment overlay — validated 2 January 2027
+
+A separate source-validation workflow (#7, run ID `53297775626`) completed
+against immutable Reboxed export commits. It verifies two distinct roles:
+the OpenRS2 cache remains the broad canonical item/NPC source, while
+`RSPSApp/osrsreboxed-db` is a Wiki-derived supplemental enrichment candidate.
+
+Pinned exports:
+- Items commit `c8fe4879a7822448e7d9c187ff62311359413231`, dated
+  19 December 2026; 16,945 rows, including 1,030 incomplete records (6.08%).
+  Per-record `last_updated` spans 5 August 2021 to 19 December 2026.
+- Monsters commit `92ab427c3fbdc5ab03125d37ab8c1c00c3979245`, dated
+  1 January 2027; 3,959 rows, including 3,853 incomplete records (97.32%).
+  Only 106 NPC records are marked complete; per-record dates span
+  18 October 2025 to 1 January 2027.
+
+Both exports passed schema-contract preflight (170 item chunks and 40 NPC
+chunks of at most 100). The mechanical importer rehearsal completed 212
+ephemeral SQLite batches across three simulated days; estimated and observed
+writes matched exactly at 60,449. All 25 seeded item enrichment samples and
+25 NPC attribute samples survived. No live D1 binding was used, and no raw
+source data was uploaded or published.
+
+The high NPC incompleteness rate means Reboxed is **not suitable as a
+standalone canonical NPC replacement**. Added
+`src/reboxed-enrichment-overlay.js` and tests to prepare update-only Wiki
+enrichment over existing canonical rows. It skips unmatched IDs and hard
+checks zero inserts. Incomplete NPC rows preserve existing combat values and
+attributes; explicit cache sentinel `combatLevel: -1` still clears a stale
+combat level. The overlay helper is pure and review-only; no D1 reads/writes
+are connected to it.
+
+The main regression suite most recently passed CI #553 (run ID
+`53297756513`): 374 tests passed, 0 failed, production build and versioned
+archive upload succeeded. The full Reboxed source validation (#7) and
+OpenRS2 snapshot workflow #28 (run ID `53297750859`) also completed
+successfully.
+
+These validation runs do not establish permission for commercial redistribution.
+The Reboxed exports are Wiki-derived and remain behind the licensing review
+gate. No test D1 import or Worker integration was performed.
+
 ## Phase B acceptance status
 
 The isolated data-quality, resilience, cache-decoding, import-preflight,
