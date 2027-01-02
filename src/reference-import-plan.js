@@ -106,6 +106,21 @@ function getInteger(record, field, aliases, errors, { required = false } = {}) {
   return value;
 }
 
+function getCombatLevel(record, errors) {
+  // The cache uses -1 to mean that this NPC has no combat level.
+  // Store that as SQL NULL while retaining the original -1 in data_json.
+  const value = readAliases(
+    record,
+    ['combat_level', 'combatLevel'],
+    'combat_level',
+    candidate => candidate === -1
+      ? { valid: true, value: null }
+      : parseNonNegativeInteger(candidate),
+    errors,
+  );
+  return value;
+}
+
 function getBoolean(record, field, aliases, errors) {
   return readAliases(record, aliases, field, parseOptionalBoolean, errors);
 }
@@ -181,7 +196,7 @@ function normalizeNpc(record, updatedAt) {
   const row = {
     npc_id: id,
     name: getText(record, 'name', ['name'], errors),
-    combat_level: getInteger(record, 'combat_level', ['combat_level', 'combatLevel'], errors),
+    combat_level: getCombatLevel(record, errors),
     hitpoints: getInteger(record, 'hitpoints', ['hitpoints', 'hitPoints'], errors),
     attack_level: getInteger(record, 'attack_level', ['attack_level', 'attackLevel', 'attack'], errors),
     strength_level: getInteger(record, 'strength_level', ['strength_level', 'strengthLevel', 'strength'], errors),
