@@ -672,12 +672,11 @@ fractional write counts.
 
 The isolated data-quality, resilience, cache-decoding, import-preflight,
 enrichment-merge, budget-planning, transaction and executor modules are
-implemented and CI-verified. Latest CI run #542 (workflow run ID
-53226411973), head `ee78160c09b1ccb2fb66bb6f41898a5448667ab9`, passed 363
+implemented and CI-verified. Latest CI run #544 (workflow run ID
+53226701780), head `639cd641ede215a96f56d9989674a6639e56d872`, passed 363
 tests, zero failed, with the production build, versioned archive packaging
 and archive upload. The isolated full import simulation completed successfully
-again after the run-level revision lock change in workflow #27 (ID
-53226394008).
+with the persistent source-revision lock and six-day budget rollover.
 
 The public decoder's MIT licence covers its source code, not a blanket
 right to redistribute the decoded OSRS cache data. The upstream project says
