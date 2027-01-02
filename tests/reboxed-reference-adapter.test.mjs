@@ -92,6 +92,21 @@ test('does not allow incomplete upstream rows to overwrite enriched fields', () 
   assert.equal(result.metadata.npcs.incompleteCount, 1);
 });
 
+test('treats explicit null high-alch and GE-limit values as unknown rather than invalid', () => {
+  const result = adaptReboxedReferenceExports({
+    items: {
+      '2': item(2, { high_alch: null, highalch: null, buy_limit: null, cost: null }),
+    },
+    monsters: { '415': monster(415) },
+    ...provenance,
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.items[0].high_alch, undefined);
+  assert.equal(result.items[0].highalch, undefined);
+  assert.equal(result.items[0].buy_limit, undefined);
+  assert.equal(result.items[0].cost, undefined);
+});
+
 test('rejects key/record ID mismatches and malformed keyed exports', () => {
   const mismatch = adaptReboxedReferenceExports({
     items: { '2': item(3) },
