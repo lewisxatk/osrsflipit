@@ -713,12 +713,13 @@ gate. No test D1 import or Worker integration was performed.
 ## Phase B acceptance status
 
 The isolated data-quality, resilience, cache-decoding, import-preflight,
-enrichment-merge, budget-planning, transaction and executor modules are
-implemented and CI-verified. Latest CI run #544 (workflow run ID
-53226701780), head `639cd641ede215a96f56d9989674a6639e56d872`, passed 363
-tests, zero failed, with the production build, versioned archive packaging
-and archive upload. The isolated full import simulation completed successfully
-with the persistent source-revision lock and six-day budget rollover.
+enrichment-merge, budget-planning, transaction, executor and supplemental
+source-overlay modules are implemented and CI-verified. Latest Phase B push
+validation run #555 (workflow run ID `53298224807`), head
+`4de5dc2264efc7bef3320a319d5ea157c67e5c93`, passed 375 tests, zero failed,
+with the production build, versioned archive packaging and archive upload.
+The OpenRS2 snapshot workflow #28 and Reboxed source workflow #7 both completed
+successfully with metadata-only reports and no live D1 writes.
 
 The public decoder's MIT licence covers its source code, not a blanket
 right to redistribute the decoded OSRS cache data. The upstream project says
