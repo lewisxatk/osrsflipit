@@ -57,6 +57,7 @@ function makeTransaction({ existingCheckpoint = null, writes = 0, softLimit = 25
     expectedCheckpointJson: existingCheckpoint,
     nextCursor,
     softLimit,
+    estimatedRowsWritten: rows.length + 8,
     updatedAt: 1000,
   });
 }
@@ -66,7 +67,7 @@ function executeBatch(db, plan) {
   try {
     const results = plan.statements.map(statement => {
       const result = db.prepare(statement.sql).run(...statement.values);
-      return { meta: { changes: Number(result.changes) } };
+      return { meta: { changes: Number(result.changes), rows_written: Number(result.changes) } };
     });
     db.exec('COMMIT');
     return results;
@@ -81,8 +82,15 @@ test('executes budget reservation, guarded UPSERTs and cursor commit atomically 
   const plan = makeTransaction();
   assert.equal(plan.accepted, true);
   const results = executeBatch(db, plan);
-  const verified = verifyReferenceImportTransactionResults(results, 2);
-  assert.deepEqual(verified, { accepted: true, status: 'committed', rowsWritten: 2 });
+  const verified = verifyReferenceImportTransactionResults(results, 2, plan.estimatedRowsWritten);
+  assert.deepEqual(verified, {
+    accepted: true,
+    status: 'committed',
+    rowsWritten: 2,
+    estimatedRowsWritten: 10,
+    actualRowsWritten: 6,
+    usageObserved: true,
+  });
   assert.equal(db.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 2);
   assert.deepEqual(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='d1_write_budget'").get().value), {
     day: '2027-01-01', writes: 2,
@@ -159,6 +167,16 @@ test('rejects impossible calendar days and malformed checkpoint JSON', () => {
   assert.equal(prepareReferenceImportTransaction({
     ...base, day: '2027-01-01', expectedCheckpointJson: '{broken',
   }).accepted, false);
+});
+
+test('flags a committed batch when measured D1 writes exceed the reservation estimate', () => {
+  const results = Array.from({ length: 6 }, () => ({
+    meta: { changes: 1, rows_written: 3 },
+  }));
+  const verified = verifyReferenceImportTransactionResults(results, 2, 10);
+  assert.equal(verified.accepted, false);
+  assert.equal(verified.status, 'committed_usage_estimate_exceeded');
+  assert.equal(verified.actualRowsWritten, 18);
 });
 
 test('result verifier rejects partial or missing D1 batch results', () => {
