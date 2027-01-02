@@ -41,7 +41,13 @@ function createDb({ day = '2027-01-01', writes = 0, softLimit = 25000 } = {}) {
   return db;
 }
 
-function makeTransaction({ existingCheckpoint = null, writes = 0, softLimit = 25000, rows = [item(1), item(2)] } = {}) {
+function makeTransaction({
+  existingCheckpoint = null,
+  writes = 0,
+  softLimit = 25000,
+  rows = [item(1), item(2)],
+  isComplete = false,
+} = {}) {
   const mergeResult = mergeReferenceImportRows({
     dataset: 'items',
     incomingRows: rows,
@@ -58,6 +64,7 @@ function makeTransaction({ existingCheckpoint = null, writes = 0, softLimit = 25
     nextCursor,
     softLimit,
     estimatedRowsWritten: rows.length + 8,
+    isComplete,
     updatedAt: 1000,
   });
 }
@@ -98,7 +105,7 @@ test('executes budget reservation, guarded UPSERTs and cursor commit atomically 
   assert.deepEqual(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_checkpoint'").get().value), {
     schemaVersion: 1, revision: 'build-243-cache-2807', itemsIndex: 4, npcsIndex: 0, completedRows: 4,
   });
-  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value).status, 'committed');
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value).status, 'running');
 });
 
 test('blocks the entire batch when the daily write budget is exhausted', () => {
@@ -216,6 +223,7 @@ test('allows a second atomic batch after the first advances budget and checkpoin
     nextCursor: secondCursor,
     softLimit: 25000,
     estimatedRowsWritten: 9,
+    isComplete: true,
     updatedAt: 1001,
   });
   assert.equal(second.accepted, true);
@@ -225,6 +233,98 @@ test('allows a second atomic batch after the first advances budget and checkpoin
   ).accepted, true);
   assert.equal(db.prepare("SELECT count(*) AS n FROM osrs_items").get().n, 3);
   assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='d1_write_budget'").get().value).writes, 19);
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value).status, 'completed');
+});
+
+test('blocks a different snapshot revision while the previous snapshot is still running', () => {
+  const db = createDb();
+  const first = makeTransaction({ rows: [item(1)], isComplete: false });
+  executeBatch(db, first);
+
+  const secondMerge = mergeReferenceImportRows({
+    dataset: 'items',
+    incomingRows: [item(2)],
+    existingRows: [],
+  });
+  const second = prepareReferenceImportTransaction({
+    dataset: 'items',
+    mergeResult: secondMerge,
+    runId: 'build-244-cache-2808:items:0-1:2027-01-01',
+    revision: 'build-244-cache-2808',
+    day: '2027-01-01',
+    expectedCheckpointJson: JSON.stringify({
+      schemaVersion: 1,
+      revision: 'build-243-cache-2807',
+      itemsIndex: 3,
+      npcsIndex: 0,
+      completedRows: 3,
+    }),
+    nextCursor: {
+      schemaVersion: 1,
+      revision: 'build-244-cache-2808',
+      itemsIndex: 1,
+      npcsIndex: 0,
+      completedRows: 1,
+    },
+    softLimit: 25000,
+    estimatedRowsWritten: 9,
+    isComplete: true,
+    updatedAt: 1001,
+  });
+  assert.equal(second.accepted, true);
+  const results = executeBatch(db, second);
+  assert.equal(results[0].meta.changes, 0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 1);
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value).revision,
+    'build-243-cache-2807');
+});
+
+test('allows a new snapshot revision only after the previous reservation is completed', () => {
+  const db = createDb();
+  const first = makeTransaction({ rows: [item(1)], isComplete: true });
+  const firstResults = executeBatch(db, first);
+  assert.equal(firstResults[0].meta.changes, 1);
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value).status, 'completed');
+
+  const incoming = mergeReferenceImportRows({
+    dataset: 'items',
+    incomingRows: [item(2)],
+    existingRows: [],
+  });
+  const oldCheckpoint = JSON.stringify({
+    schemaVersion: 1,
+    revision: 'build-243-cache-2807',
+    itemsIndex: 3,
+    npcsIndex: 0,
+    completedRows: 3,
+  });
+  const nextCursor = {
+    schemaVersion: 1,
+    revision: 'build-244-cache-2808',
+    itemsIndex: 1,
+    npcsIndex: 0,
+    completedRows: 1,
+  };
+  const next = prepareReferenceImportTransaction({
+    dataset: 'items',
+    mergeResult: incoming,
+    runId: 'build-244-cache-2808:items:0-1:2027-01-01',
+    revision: 'build-244-cache-2808',
+    day: '2027-01-01',
+    expectedCheckpointJson: oldCheckpoint,
+    nextCursor,
+    softLimit: 25000,
+    estimatedRowsWritten: 9,
+    isComplete: true,
+    updatedAt: 1001,
+  });
+  assert.equal(next.accepted, true);
+  const results = executeBatch(db, next);
+  assert.equal(results[0].meta.changes, 1);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 2);
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_checkpoint'").get().value).revision,
+    'build-244-cache-2808');
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value).status, 'completed');
 });
 
 test('result verifier rejects partial or missing D1 batch results', () => {
