@@ -131,6 +131,10 @@ test('resumes from the committed checkpoint and imports NPCs next', async () => 
   assert.equal(result.rowsWritten, 1);
   assert.equal(result.status, 'batch_committed');
   assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_npcs').get().n, 1);
+  assert.equal(
+    JSON.parse(db.raw.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value).status,
+    'completed',
+  );
 });
 
 test('does not write when the daily budget is exhausted or a reservation is active', async () => {
@@ -164,7 +168,7 @@ test('stops after a committed batch reports more D1 writes than reserved', async
   assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 2);
 });
 
-test('blocks a checkpoint from another snapshot revision without writing', async () => {
+test('blocks a checkpoint from another snapshot revision when no completed marker exists', async () => {
   const db = createD1({
     checkpoint: { schemaVersion: 1, revision: 'old-revision', itemsIndex: 1, npcsIndex: 0, completedRows: 1 },
   });
@@ -172,7 +176,72 @@ test('blocks a checkpoint from another snapshot revision without writing', async
     db, revision, items: [item(1)], npcs: [], nowMs,
   });
   assert.equal(result.accepted, false);
-  assert.ok(result.reasons.some(reason => reason.code === 'cursor_invalid_or_revision_mismatch'));
+  assert.ok(result.reasons.some(reason => reason.code === 'previous_snapshot_not_completed'));
+  assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 0);
+});
+
+test('pins a running import to its source revision across batch boundaries', async () => {
+  const oldRevision = 'build-243-cache-2807';
+  const db = createD1({
+    checkpoint: { schemaVersion: 1, revision: oldRevision, itemsIndex: 1, npcsIndex: 0, completedRows: 1 },
+    reservation: { schemaVersion: 1, runId: 'old-run', revision: oldRevision, status: 'running' },
+  });
+  const result = await executeNextReferenceImportBatch({
+    db,
+    revision: 'build-244-cache-2808',
+    items: [item(2)],
+    npcs: [],
+    nowMs,
+  });
+  assert.equal(result.accepted, false);
+  assert.ok(result.reasons.some(reason => reason.code === 'another_snapshot_import_in_progress'));
+  assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 0);
+});
+
+test('starts a new revision from a clean cursor after prior revision completed', async () => {
+  const oldRevision = 'build-243-cache-2807';
+  const db = createD1({
+    checkpoint: { schemaVersion: 1, revision: oldRevision, itemsIndex: 2, npcsIndex: 0, completedRows: 2 },
+    reservation: { schemaVersion: 1, runId: 'old-run', revision: oldRevision, status: 'completed' },
+  });
+  const result = await executeNextReferenceImportBatch({
+    db,
+    revision: 'build-244-cache-2808',
+    items: [item(50)],
+    npcs: [],
+    nowMs,
+  });
+  assert.equal(result.accepted, true, JSON.stringify(result));
+  assert.equal(result.status, 'batch_committed');
+  assert.equal(result.recordsImported, 1);
+  assert.equal(result.remainingRows, 0);
+  const checkpoint = JSON.parse(
+    db.raw.prepare("SELECT value FROM data_meta WHERE key='reference_import_checkpoint'").get().value
+  );
+  assert.equal(checkpoint.revision, 'build-244-cache-2808');
+  assert.equal(checkpoint.itemsIndex, 1);
+  const reservation = JSON.parse(
+    db.raw.prepare("SELECT value FROM data_meta WHERE key='reference_import_reservation'").get().value
+  );
+  assert.equal(reservation.revision, 'build-244-cache-2808');
+  assert.equal(reservation.status, 'completed');
+});
+
+test('blocks legacy committed markers from silently rolling to a new revision', async () => {
+  const oldRevision = 'build-243-cache-2807';
+  const db = createD1({
+    checkpoint: { schemaVersion: 1, revision: oldRevision, itemsIndex: 1, npcsIndex: 0, completedRows: 1 },
+    reservation: { schemaVersion: 1, runId: 'legacy-run', revision: oldRevision, status: 'committed' },
+  });
+  const result = await executeNextReferenceImportBatch({
+    db,
+    revision: 'build-244-cache-2808',
+    items: [item(50)],
+    npcs: [],
+    nowMs,
+  });
+  assert.equal(result.accepted, false);
+  assert.ok(result.reasons.some(reason => reason.code === 'legacy_import_completion_unverified'));
   assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 0);
 });
 
