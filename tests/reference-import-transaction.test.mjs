@@ -291,13 +291,9 @@ test('allows a new snapshot revision only after the previous reservation is comp
     incomingRows: [item(2)],
     existingRows: [],
   });
-  const oldCheckpoint = JSON.stringify({
-    schemaVersion: 1,
-    revision: 'build-243-cache-2807',
-    itemsIndex: 3,
-    npcsIndex: 0,
-    completedRows: 3,
-  });
+  const oldCheckpoint = db.prepare(
+    "SELECT value FROM data_meta WHERE key='reference_import_checkpoint'"
+  ).get().value;
   const nextCursor = {
     schemaVersion: 1,
     revision: 'build-244-cache-2808',
