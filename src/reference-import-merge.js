@@ -13,7 +13,7 @@ const TARGETS = Object.freeze({
     table: 'osrs_npcs',
     idColumn: 'npc_id',
     preserveWhenIncomingNull: Object.freeze([
-      'name', 'hitpoints', 'attack_level', 'strength_level',
+      'name', 'combat_level', 'hitpoints', 'attack_level', 'strength_level',
       'defence_level', 'ranged_level', 'magic_level', 'attributes_json',
     ]),
   }),
@@ -122,6 +122,7 @@ export function mergeReferenceImportRows({
       merged.combat_level = null;
     }
     for (const field of target.preserveWhenIncomingNull) {
+      if (field === 'combat_level' && explicitNoCombatLevel) continue;
       if (incoming[field] === null && existing[field] !== null && existing[field] !== undefined) {
         merged[field] = existing[field];
         preservedFieldCounts[field] += 1;
