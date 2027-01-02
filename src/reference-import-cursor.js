@@ -46,6 +46,8 @@ export function planReferenceImportDay({
   dailyWrites,
   softLimit = HARD_SOFT_LIMIT,
   batchSize = HARD_BATCH_SIZE,
+  rowWriteCosts = { items: 1, npcs: 1 },
+  transactionWriteOverhead = 0,
 } = {}) {
   const reasons = [];
   if (typeof revision !== 'string' || revision.trim().length === 0) {
@@ -61,6 +63,14 @@ export function planReferenceImportDay({
   }
   if (!Number.isSafeInteger(batchSize) || batchSize <= 0 || batchSize > HARD_BATCH_SIZE) {
     reasons.push(issue('batch_size_invalid', { maximum: HARD_BATCH_SIZE }));
+  }
+  if (!isRecord(rowWriteCosts) ||
+      !Number.isSafeInteger(rowWriteCosts.items) || rowWriteCosts.items < 1 ||
+      !Number.isSafeInteger(rowWriteCosts.npcs) || rowWriteCosts.npcs < 1) {
+    reasons.push(issue('row_write_costs_invalid'));
+  }
+  if (!Number.isSafeInteger(transactionWriteOverhead) || transactionWriteOverhead < 0) {
+    reasons.push(issue('transaction_write_overhead_invalid'));
   }
 
   const activeCursor = cursor ?? initialCursor(revision);
@@ -119,12 +129,17 @@ export function planReferenceImportDay({
   let nextCursor = { ...activeCursor };
   let budget = availableWrites;
 
+  let plannedRows = 0;
   while (budget > 0 && (nextCursor.itemsIndex < items.length || nextCursor.npcsIndex < npcs.length)) {
     const dataset = nextCursor.itemsIndex < items.length ? 'items' : 'npcs';
     const rows = dataset === 'items' ? items : npcs;
     const idColumn = dataset === 'items' ? 'item_id' : 'npc_id';
     const startIndex = dataset === 'items' ? nextCursor.itemsIndex : nextCursor.npcsIndex;
-    const count = Math.min(batchSize, rows.length - startIndex, budget);
+    const costPerRow = rowWriteCosts[dataset];
+    const affordableRows = Math.floor((budget - transactionWriteOverhead) / costPerRow);
+    if (affordableRows <= 0) break;
+    const count = Math.min(batchSize, rows.length - startIndex, affordableRows);
+    const estimatedRowsWritten = count * costPerRow + transactionWriteOverhead;
     const batchRows = rows.slice(startIndex, startIndex + count);
     const cursorAfter = { ...nextCursor };
     if (dataset === 'items') cursorAfter.itemsIndex += count;
@@ -137,13 +152,17 @@ export function planReferenceImportDay({
       startIndex,
       endIndex: startIndex + count,
       rows: batchRows,
+      rowWriteCost: costPerRow,
+      transactionWriteOverhead,
+      estimatedRowsWritten,
       cursorAfter,
     });
     nextCursor = cursorAfter;
-    budget -= count;
+    budget -= estimatedRowsWritten;
+    plannedRows += count;
   }
 
-  const plannedRows = availableWrites - budget;
+  const plannedWrites = availableWrites - budget;
   const remainingRows = items.length - nextCursor.itemsIndex + npcs.length - nextCursor.npcsIndex;
   return {
     accepted: true,
@@ -152,6 +171,7 @@ export function planReferenceImportDay({
     batches,
     nextCursor,
     plannedRows,
+    plannedWrites,
     remainingRows,
     availableWrites,
   };
