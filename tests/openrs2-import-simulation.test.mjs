@@ -48,6 +48,10 @@ test('simulates a multi-day import with checkpoints and enrichment preservation'
   assert.equal(result.enrichment.preservedNpcs, 2);
   assert.equal(result.liveD1Touched, false);
   assert.equal(result.rawDataPublished, false);
+  assert.deepEqual(result.runLock, {
+    status: 'completed',
+    revision: 'build-243-cache-2807',
+  });
   assert.equal(result.budget.totalEstimatedD1RowsWritten, result.budget.totalObservedD1RowsWritten);
 });
 
