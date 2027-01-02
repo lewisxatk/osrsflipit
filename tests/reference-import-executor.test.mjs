@@ -68,7 +68,7 @@ function createD1({ writes = 0, softLimit = 25000, checkpoint = null, reservatio
       try {
         const results = statements.map(statement => {
           const result = statement.run();
-          return { meta: { changes: Number(result.changes) } };
+          return { meta: { changes: Number(result.changes), rows_written: Number(result.changes) } };
         });
         db.exec('COMMIT');
         return results;
