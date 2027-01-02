@@ -1,0 +1,36 @@
+name: Smoke test OSRS Hub test Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - phase-b/technical-foundations
+    paths:
+      - '.github/workflows/test-worker-smoke.yml'
+      - 'scripts/smoke-test-test-worker.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osrshub-test-worker-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Read-only public test route checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out Phase B
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: GET stable test website and public data routes
+        env:
+          OSRSHUB_TEST_BASE_URL: https://osrshubtest.prices-app.workers.dev
+        run: node scripts/smoke-test-test-worker.mjs
