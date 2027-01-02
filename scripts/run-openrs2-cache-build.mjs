@@ -9,6 +9,8 @@ import { pipeline } from 'node:stream/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { selectLatestCompleteOpenRs2Cache } from '../src/openrs2-cache.js';
 import { buildOpenRs2SnapshotReport } from '../src/openrs2-snapshot-report.js';
+import { adaptOpenRs2EntitiesForReferenceImport } from '../src/openrs2-entity-adapter.js';
+import { simulateOpenRs2ReferenceImport } from './simulate-openrs2-import.mjs';
 
 const USER_AGENT = 'OSRS Hub reference-data builder (+https://github.com/lewisxatk/osrsflipit)';
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
@@ -185,13 +187,39 @@ async function main() {
       env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=2048' },
     });
 
+    const decoded = readDecodedDatabase(databasePath);
     const result = buildOpenRs2SnapshotReport({
-      selection, ...readDecodedDatabase(databasePath), decoderExitCode: 0, upstreamCommit,
+      selection, ...decoded, decoderExitCode: 0, upstreamCommit,
     });
     if (!result.accepted) {
       throw new Error('OpenRS2 snapshot report blocked at ' + result.stage + ': ' +
         JSON.stringify({ reasons: result.reasons, sourceSelection: result.sourceSelection }));
     }
+
+    const adapted = adaptOpenRs2EntitiesForReferenceImport({
+      entities: decoded.entities,
+      relations: decoded.relations,
+    });
+    if (!adapted.accepted) {
+      throw new Error('OpenRS2 simulation adaptation failed: ' + JSON.stringify(adapted.reasons));
+    }
+    const simulationInitialWrites = Number(process.env.OPENRS2_SIMULATION_INITIAL_DAILY_WRITES ?? 0);
+    const simulationSoftLimit = Number(process.env.OPENRS2_SIMULATION_DAILY_SOFT_LIMIT ?? 25000);
+    const importSimulation = await simulateOpenRs2ReferenceImport({
+      items: adapted.items,
+      npcs: adapted.npcs,
+      revision: 'build-' + selection.revision.build + '-cache-' + selection.revision.id,
+      nowMs: Date.now(),
+      initialDailyWrites: simulationInitialWrites,
+      softLimit: simulationSoftLimit,
+      batchSize: 100,
+      seedExistingEnrichmentCount: 25,
+    });
+    if (!importSimulation.accepted || importSimulation.status !== 'complete' ||
+        importSimulation.liveD1Touched !== false || importSimulation.rawDataPublished !== false) {
+      throw new Error('OpenRS2 full import simulation failed: ' + JSON.stringify(importSimulation));
+    }
+    result.report.importSimulation = importSimulation;
     result.report.archive = archive;
     result.report.generatedAt = new Date().toISOString();
     await writeFile(reportPath, JSON.stringify(result.report, null, 2) + '\n', { flag: 'wx' });
