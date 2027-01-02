@@ -647,7 +647,13 @@ The latest full run (#24, workflow run ID 53225262340) completed using cache
   attributes JSON. All 50 samples retained their pre-existing enrichment
   after the import rehearsal.
 - Final item/NPC database counts matched the full snapshot exactly.
+- The simulator also confirms the run-level source lock ends as `status: completed` for revision `build-243-cache-2807`. It blocks a different revision while the current run is `running`; after completion, a new revision can start from a fresh cursor and compare-and-swap the previous checkpoint. A regression test covers this rollover.
 - Report confirms `liveD1Touched: false` and `rawDataPublished: false`.
+
+The second end-to-end run (#27, workflow run ID 53226394008) completed
+successfully after the run-lock lifecycle changes. It repeated the same
+52,122-row, 527-batch, six-day result with 143,555 estimated and observed
+writes, and ended with the revision lock `completed`.
 
 This is a full import-path rehearsal, not a test-D1 import. The simulator
 starts with a clean daily budget; it does not read or reserve the live D1
@@ -667,10 +673,11 @@ fractional write counts.
 The isolated data-quality, resilience, cache-decoding, import-preflight,
 enrichment-merge, budget-planning, transaction and executor modules are
 implemented and CI-verified. Latest CI run #542 (workflow run ID
-53226411973) passed 363 tests, zero failed, with the production build,
-versioned archive packaging and archive upload. The isolated full import
-simulation also completed successfully on cache 2807/build 243, including
-the run-level revision lock and six-day rollover.
+53226411973), head `ee78160c09b1ccb2fb66bb6f41898a5448667ab9`, passed 363
+tests, zero failed, with the production build, versioned archive packaging
+and archive upload. The isolated full import simulation completed successfully
+again after the run-level revision lock change in workflow #27 (ID
+53226394008).
 
 The public decoder's MIT licence covers its source code, not a blanket
 right to redistribute the decoded OSRS cache data. The upstream project says
