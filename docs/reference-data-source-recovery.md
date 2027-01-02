@@ -284,6 +284,22 @@ runner must still fetch canonical rows in bounded batches, respect the
 actual test D1 index-aware daily budget, and write only after licensing and
 test-only integration are approved.
 
+## Prayer export suitability check — 2 January 2027
+
+The same Reboxed repository contains `docs/prayers-complete.json`, but its
+path-specific GitHub history is old: the latest inspected commit is
+`aa863fc3ac1b3d447859dab9a194ed2515ae35c9`, dated 25 April 2021. The export
+does contain prayer name, description, drain rate, requirements, bonuses,
+Wiki URL and embedded base64 icon data, but it is not a fresh 2027 source.
+Its icons also require separate image/licensing handling. It is therefore
+**not selected as a current prayer feed** and must not be used to repopulate
+the empty `osrs_prayer_data` table without a newer validated source.
+
+The current migration target `osrs_prayer_data` has only
+`prayer_id`, `name`, `data_json` and `updated_at`; the Reboxed export can
+be represented in JSON mechanically, but schema compatibility does not
+overcome the five-year source-age issue or the Wiki-derived licensing gate.
+
 ## Status after this review
 
 - No D1 rows were inserted, updated or deleted during this review.
