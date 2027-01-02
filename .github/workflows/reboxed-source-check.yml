@@ -1,0 +1,71 @@
+name: Validate Reboxed reference source exports
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - phase-b/technical-foundations
+    paths:
+      - '.github/workflows/reboxed-source-check.yml'
+      - 'scripts/run-reboxed-source-check.mjs'
+      - 'scripts/simulate-openrs2-import.mjs'
+      - 'src/reboxed-reference-adapter.js'
+      - 'src/reference-import-executor.js'
+      - 'src/reference-import-transaction.js'
+      - 'src/reference-import-cursor.js'
+      - 'src/reference-import-merge.js'
+      - 'src/reference-import-plan.js'
+      - 'src/reference-import-prepare.js'
+      - 'src/reference-import-sql.js'
+      - 'src/d1-write-budget.js'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reboxed-reference-source-check
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate pinned item and NPC exports in isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out OSRS Hub pipeline
+        uses: actions/checkout@v4
+
+      - name: Check out pinned item export
+        uses: actions/checkout@v4
+        with:
+          repository: RSPSApp/osrsreboxed-db
+          ref: c8fe4879a7822448e7d9c187ff62311359413231
+          path: reboxed-items
+          sparse-checkout: |
+            docs/items-complete.json
+
+      - name: Check out pinned NPC export
+        uses: actions/checkout@v4
+        with:
+          repository: RSPSApp/osrsreboxed-db
+          ref: 92ab427c3fbdc5ab03125d37ab8c1c00c3979245
+          path: reboxed-monsters
+          sparse-checkout: |
+            docs/monsters-complete.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run source adaptation, import preflight and ephemeral D1 rehearsal
+        env:
+          REBOXED_ITEMS_PATH: ${{ github.workspace }}/reboxed-items/docs/items-complete.json
+          REBOXED_MONSTERS_PATH: ${{ github.workspace }}/reboxed-monsters/docs/monsters-complete.json
+        run: node scripts/run-reboxed-source-check.mjs
+
+      - name: Add metadata-only report to job summary
+        if: success()
+        run: |
+          echo '## Reboxed reference source validation' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Only source commits, checksums, counts and dry-run totals are retained. No raw records or D1 data are uploaded or changed.' >> "$GITHUB_STEP_SUMMARY"
