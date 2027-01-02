@@ -1,6 +1,7 @@
 import { canonicalizeReferenceJson } from './reference-snapshot-measure.js';
 import { referenceImportTargets } from './reference-import-plan.js';
 import { bindReferenceUpsertRow } from './reference-import-sql.js';
+import { aggregateD1WriteUsage } from './d1-write-budget.js';
 
 const HARD_DAILY_LIMIT = 25_000;
 const HARD_BATCH_SIZE = 100;
@@ -123,6 +124,7 @@ export function prepareReferenceImportTransaction({
   expectedCheckpointJson = null,
   nextCursor,
   softLimit,
+  estimatedRowsWritten,
   updatedAt,
 } = {}) {
   const target = Object.prototype.hasOwnProperty.call(TARGETS, dataset) ? TARGETS[dataset] : null;
@@ -165,6 +167,10 @@ export function prepareReferenceImportTransaction({
   if (!Number.isSafeInteger(softLimit) || softLimit <= 0 || softLimit > HARD_DAILY_LIMIT) {
     return { accepted: false, statements: [], reasons: [issue('soft_limit_invalid', { maximum: HARD_DAILY_LIMIT })] };
   }
+  if (!Number.isSafeInteger(estimatedRowsWritten) || estimatedRowsWritten < mergeResult.rows.length ||
+      estimatedRowsWritten > HARD_DAILY_LIMIT) {
+    return { accepted: false, statements: [], reasons: [issue('estimated_rows_written_invalid')] };
+  }
   if (!Number.isSafeInteger(updatedAt) || updatedAt <= 0) {
     return { accepted: false, statements: [], reasons: [issue('updated_at_invalid')] };
   }
@@ -194,6 +200,7 @@ export function prepareReferenceImportTransaction({
     dataset,
     day,
     writeCount,
+    estimatedRowsWritten,
     status: 'reserved',
     nextCursor,
   });
@@ -203,7 +210,7 @@ export function prepareReferenceImportTransaction({
       kind: 'reserve_budget',
       sql: budgetReservationSql(),
       values: [
-        writeCount, updatedAt, day, writeCount, softLimit, softLimit,
+        estimatedRowsWritten, updatedAt, day, estimatedRowsWritten, softLimit, softLimit,
         expectedCheckpointJson, expectedCheckpointJson,
       ],
     },
@@ -243,6 +250,7 @@ export function prepareReferenceImportTransaction({
     runId,
     day,
     writeCount,
+    estimatedRowsWritten,
     statementCount: statements.length,
     statements,
     reasons: [],
@@ -250,10 +258,16 @@ export function prepareReferenceImportTransaction({
 }
 
 /** Validate the per-statement D1 results returned by one atomic batch call. */
-export function verifyReferenceImportTransactionResults(results, expectedRows) {
+export function verifyReferenceImportTransactionResults(
+  results,
+  expectedRows,
+  estimatedRowsWritten = null,
+) {
   if (!Array.isArray(results) || !Number.isSafeInteger(expectedRows) ||
       expectedRows <= 0 || expectedRows > HARD_BATCH_SIZE ||
-      results.length !== expectedRows + 4) {
+      results.length !== expectedRows + 4 ||
+      (estimatedRowsWritten !== null &&
+        (!Number.isSafeInteger(estimatedRowsWritten) || estimatedRowsWritten < expectedRows))) {
     return { accepted: false, status: 'blocked', reason: 'batch_result_shape_invalid' };
   }
   const changes = results.map(result => result?.meta?.changes);
@@ -263,5 +277,25 @@ export function verifyReferenceImportTransactionResults(results, expectedRows) {
   if (changes.some(value => value !== 1)) {
     return { accepted: false, status: 'uncertain', reason: 'atomic_batch_result_mismatch' };
   }
-  return { accepted: true, status: 'committed', rowsWritten: expectedRows };
+
+  const usage = aggregateD1WriteUsage(results);
+  if (usage.complete && estimatedRowsWritten !== null &&
+      usage.totalRowsWritten > estimatedRowsWritten) {
+    return {
+      accepted: false,
+      status: 'committed_usage_estimate_exceeded',
+      reason: 'actual_d1_rows_written_exceeded_reservation',
+      rowsWritten: expectedRows,
+      estimatedRowsWritten,
+      actualRowsWritten: usage.totalRowsWritten,
+    };
+  }
+  return {
+    accepted: true,
+    status: 'committed',
+    rowsWritten: expectedRows,
+    estimatedRowsWritten,
+    actualRowsWritten: usage.complete ? usage.totalRowsWritten : null,
+    usageObserved: usage.complete,
+  };
 }
