@@ -177,7 +177,11 @@ tables; estimated D1 writes (143,555) exactly matched observed simulated
 writes; and 25 seeded item plus 25 seeded NPC enrichment samples all survived.
 No live D1 connection was used by the simulator, and no raw data was uploaded
 or committed. The report explicitly records `liveD1Touched: false` and
-`rawDataPublished: false`.
+`rawDataPublished: false`. The final simulation also verifies the run-level
+source lock ends as `completed` for the selected cache revision. A different
+revision is refused while an import is `running`; a completed run permits a
+new revision to start from a clean cursor. The regression suite covers both
+the lock and the completed-revision rollover.
 
 The schedule used `initialDailyWrites: 0` as a clean baseline. It is a
 simulation, not a live budget reservation, and does not change the read-only
