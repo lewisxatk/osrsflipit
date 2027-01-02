@@ -133,6 +133,8 @@ function adaptKeyedExport(exportData, dataset) {
       recordCount: records.length,
       excludedIdZero,
       incompleteCount,
+      completeCount: records.length - incompleteCount,
+      incompletePercentage: Number((incompleteCount / records.length * 100).toFixed(2)),
       strippedBase64Icons,
       ...dateMetadata,
     },
