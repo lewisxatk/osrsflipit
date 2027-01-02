@@ -608,14 +608,56 @@ test-only import runner, plus the required data-use/licensing decision. The
 raw snapshot remains in the isolated decoder process and no public artifact
 contains decoded records.
 
+## Full import simulation — completed 2 January 2027
+
+The isolated OpenRS2 workflow now runs the complete preflighted snapshot
+through `simulateOpenRs2ReferenceImport` after cache decoding. The simulator
+uses an ephemeral Node SQLite database with the observed target index layout
+and invokes the same `executeNextReferenceImportBatch`,
+`mergeReferenceImportRows`, cursor planner, budget reservation, parameterised
+UPSERT and checkpoint code used by the test-only executor. It advances the
+simulated day only when the budget is exhausted and checks every batch's
+reported `meta.rows_written` against its reserved estimate.
+
+The latest full run (#24, workflow run ID 53225262340) completed using cache
+2807/build 243 (16 December 2026):
+- 35,095 item rows and 17,027 NPC rows; 52,122 total.
+- 527 atomic batches, all committed and reconciled in the ephemeral DB.
+- Six simulated budget days from a clean simulated daily counter
+  (`initialDailyWrites: 0`), with a 25,000-row daily soft limit.
+- 143,555 estimated D1 writes and 143,555 observed simulated writes; every
+  batch's estimate matched the SQLite-backed mock's observed table+index
+  writes.
+- Simulated day totals: 8,114 records / 24,998 writes on each of 2–5 January;
+  10,744 / 24,999 on 6 January; and 8,922 / 18,564 on 7 January.
+- Two existing-data samples were seeded: 25 item rows with synthetic Wiki
+  icon/high-alchemy/GE-limit/JSON enrichment, and 25 NPC rows with synthetic
+  attributes JSON. All 50 samples retained their pre-existing enrichment
+  after the import rehearsal.
+- Final item/NPC database counts matched the full snapshot exactly.
+- Report confirms `liveD1Touched: false` and `rawDataPublished: false`.
+
+This is a full import-path rehearsal, not a test-D1 import. The simulator
+starts with a clean daily budget; it does not read or reserve the live D1
+counter. The current test D1's last read-only budget check was 273 writes for
+2 January 2027. The real test D1 remains unchanged, and the workflow stores
+only the metadata report and summary, not decoded game rows.
+
+The run also confirms that the two item indexes, one NPC index and the
+`data_meta` key index are accounted for in the daily write estimates. The
+consecutive-batch regression test caught and fixed a SQLite JSON numeric-type
+guard that had blocked the second same-day batch; the guard now accepts
+integer-valued JSON stored as either SQLite integer or real while rejecting
+fractional write counts.
+
 ## Phase B acceptance status
 
 The isolated data-quality, resilience, cache-decoding, import-preflight,
-enrichment-merge, budget-planning and atomic-transaction modules are
-implemented and CI-verified. The latest confirmed CI run (#531) passed 357
-tests, zero failed, with the production build and versioned archive
-packaging. The next regression run is validating the consecutive-batch
-budget guard and the full import-simulation harness.
+enrichment-merge, budget-planning, transaction and executor modules are
+implemented and CI-verified. Latest CI run #534 (workflow run ID
+53225418275) passed 358 tests, zero failed, with the production build,
+versioned archive packaging and archive upload. The isolated full import
+simulation also completed successfully on cache 2807/build 243.
 
 The public decoder's MIT licence covers its source code, not a blanket
 right to redistribute the decoded OSRS cache data. The upstream project says
