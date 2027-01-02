@@ -51,8 +51,13 @@ function createD1({ writes = 0, softLimit = 25000, checkpoint = null, reservatio
       return {
         bind(...values) {
           return {
+            sql,
+            values,
             async all() {
               return db.prepare(sql).all(...values);
+            },
+            run() {
+              return db.prepare(sql).run(...values);
             },
           };
         },
@@ -62,7 +67,7 @@ function createD1({ writes = 0, softLimit = 25000, checkpoint = null, reservatio
       db.exec('BEGIN');
       try {
         const results = statements.map(statement => {
-          const result = db.prepare(statement.sql).run(...statement.values);
+          const result = statement.run();
           return { meta: { changes: Number(result.changes) } };
         });
         db.exec('COMMIT');
