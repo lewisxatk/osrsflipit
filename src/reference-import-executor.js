@@ -248,6 +248,10 @@ export async function executeNextReferenceImportBatch({
           status: 'committed_reconciled',
           dataset: batch.dataset,
           rowsWritten: transaction.writeCount,
+          recordsImported: transaction.writeCount,
+          estimatedD1RowsWritten: transaction.estimatedRowsWritten,
+          actualD1RowsWritten: null,
+          d1UsageObserved: false,
           remainingRows: items.length - batch.cursorAfter.itemsIndex + npcs.length - batch.cursorAfter.npcsIndex,
           cursor: batch.cursorAfter,
         };
@@ -265,6 +269,10 @@ export async function executeNextReferenceImportBatch({
     status: 'batch_committed',
     dataset: batch.dataset,
     rowsWritten: verified.rowsWritten,
+    recordsImported: verified.rowsWritten,
+    estimatedD1RowsWritten: transaction.estimatedRowsWritten,
+    actualD1RowsWritten: verified.actualRowsWritten,
+    d1UsageObserved: verified.usageObserved,
     remainingRows: items.length - batch.cursorAfter.itemsIndex + npcs.length - batch.cursorAfter.npcsIndex,
     cursor: batch.cursorAfter,
   };
