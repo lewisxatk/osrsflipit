@@ -8,6 +8,14 @@ on:
     paths:
       - '.github/workflows/openrs2-snapshot.yml'
       - 'scripts/run-openrs2-cache-build.mjs'
+      - 'scripts/simulate-openrs2-import.mjs'
+      - 'src/reference-import-executor.js'
+      - 'src/reference-import-transaction.js'
+      - 'src/reference-import-cursor.js'
+      - 'src/reference-import-merge.js'
+      - 'src/reference-import-plan.js'
+      - 'src/reference-import-sql.js'
+      - 'src/d1-write-budget.js'
       - 'src/openrs2-cache.js'
       - 'src/openrs2-entity-adapter.js'
       - 'src/openrs2-snapshot-report.js'
@@ -69,5 +77,5 @@ jobs:
         if: success()
         run: |
           echo '## OpenRS2 snapshot report' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Only cache metadata, record counts and checksums are retained. Raw decoded game data is not uploaded.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Only cache metadata, record counts, checksums and dry-run simulation totals are retained. Raw decoded game data is not uploaded.' >> "$GITHUB_STEP_SUMMARY"
           cat openrs2-snapshot-report.json >> "$GITHUB_STEP_SUMMARY"
