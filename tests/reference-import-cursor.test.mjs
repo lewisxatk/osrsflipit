@@ -58,6 +58,29 @@ test('resumes the next day and crosses from remaining items into NPCs without ga
   assert.equal(third.nextCursor.completedRows, 52122);
 });
 
+test('budgets indexed row writes plus per-transaction metadata overhead', () => {
+  const result = planReferenceImportDay({
+    revision: 'indexed-r1',
+    items: items(35095),
+    npcs: npcs(17027),
+    dailyWrites: 273,
+    softLimit: 25000,
+    batchSize: 100,
+    rowWriteCosts: { items: 3, npcs: 2 },
+    transactionWriteOverhead: 8,
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.plannedRows, 8026);
+  assert.equal(result.plannedWrites, 24726);
+  assert.equal(result.availableWrites, 24727);
+  assert.equal(result.remainingRows, 44096);
+  assert.ok(result.batches.every(batch =>
+    batch.estimatedRowsWritten === batch.rows.length * batch.rowWriteCost + 8 &&
+    batch.estimatedRowsWritten <= 308
+  ));
+  assert.equal(result.batches.at(-1).rows.length, 26);
+});
+
 test('does not plan writes when the daily budget is exhausted', () => {
   const result = planReferenceImportDay({
     revision: 'r1', items: items(10), npcs: npcs(10),
