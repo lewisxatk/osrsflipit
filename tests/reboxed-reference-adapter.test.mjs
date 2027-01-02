@@ -56,6 +56,8 @@ test('adapts keyed item/NPC JSON exports into schema-compatible source records',
   assert.deepEqual(result.npcs[0].attributes, ['undead']);
   assert.equal(result.metadata.items.recordCount, 2);
   assert.equal(result.metadata.npcs.recordCount, 1);
+  assert.equal(result.metadata.items.completeCount, 2);
+  assert.equal(result.metadata.items.incompletePercentage, 0);
   assert.equal(result.metadata.items.strippedBase64Icons, 2);
   assert.equal(result.metadata.rawDataPublished, false);
 });
@@ -89,7 +91,11 @@ test('does not allow incomplete upstream rows to overwrite enriched fields', () 
   assert.equal(result.npcs[0].hitpoints, undefined);
   assert.equal(result.npcs[0].attributes, undefined);
   assert.equal(result.metadata.items.incompleteCount, 1);
+  assert.equal(result.metadata.items.completeCount, 0);
+  assert.equal(result.metadata.items.incompletePercentage, 100);
   assert.equal(result.metadata.npcs.incompleteCount, 1);
+  assert.equal(result.metadata.npcs.completeCount, 0);
+  assert.equal(result.metadata.npcs.incompletePercentage, 100);
 });
 
 test('treats explicit null high-alch and GE-limit values as unknown rather than invalid', () => {
