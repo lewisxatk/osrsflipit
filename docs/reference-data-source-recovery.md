@@ -129,6 +129,40 @@ metadata-only report; other invalid IDs and unresolved relationship endpoints
 still block the snapshot. The regular unit-test/build workflow does not
 substitute for the full integration run.
 
+## Game-data licensing boundary — reviewed 2 January 2027
+
+The upstream `osrs-api/osrs-api` decoder repository is MIT-licensed as
+software, but that code licence does not itself grant rights in the underlying
+Old School RuneScape cache or the data decoded from it. Its own README says
+the project does not bundle or redistribute game data; it downloads the
+complete cache from OpenRS2 and decodes it locally. See:
+https://github.com/osrs-api/osrs-api
+
+Jagex's current Terms & Conditions (dated March 2026) state that Jagex
+materials, including information and data, are protected by intellectual
+property rights; the licence to use Jagex Products is personal and
+non-commercial; and Jagex reserves rights over copying, distribution and
+commercial exploitation of its products and associated IP. The RuneScape
+fan-site rules welcome independent fan sites but require them to reflect
+Jagex's terms and state that content taken from Jagex websites should not be
+published without permission. See:
+https://legal.jagex.com/docs/terms/terms-and-conditions
+https://legal.jagex.com/docs/rules/rules-of-runescape
+
+These documents do not by themselves resolve every legal question about
+independently decoding and serving factual cache-derived fields. They do,
+however, make it unsafe to assume that the upstream decoder's MIT software
+licence also licenses the decoded game data, or that a public fan-site format
+automatically authorises commercial redistribution.
+
+**Decision gate:** keep raw cache data and decoded records ephemeral and
+private. Do not upload raw data to public GitHub artifacts, bundle it into
+the repository, seed production, or promote it into any public-facing D1
+table until the data-use basis has been reviewed and, where required,
+permission has been obtained. The current workflow retains only metadata,
+counts and cryptographic measurements. This is a conservative engineering
+boundary, not a legal conclusion.
+
 ## Status after this review
 
 - No D1 rows were inserted, updated or deleted during this review.
