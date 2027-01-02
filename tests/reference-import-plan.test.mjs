@@ -46,6 +46,28 @@ function plan(input = {}) {
   });
 }
 
+test('maps the explicit no-combat-level cache sentinel to SQL NULL and retains raw source JSON', () => {
+  const result = createReferenceImportPlan({
+    dataset: 'npcs',
+    records: [{
+      id: 999,
+      name: 'Unattackable NPC',
+      combatLevel: -1,
+      hitpoints: 10,
+      attack: 1,
+      strength: 1,
+      defence: 1,
+      ranged: 1,
+      magic: 1,
+    }],
+    schemaColumns: { osrs_npcs: [...referenceImportTargets.npcs.columns] },
+    updatedAt: 1000,
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.rows[0].combat_level, null);
+  assert.equal(JSON.parse(result.rows[0].data_json).combatLevel, -1);
+});
+
 test('builds a write-free item import plan matching the osrs_items migration', () => {
   const result = plan();
   assert.equal(result.accepted, true);
