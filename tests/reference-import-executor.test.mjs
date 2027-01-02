@@ -24,7 +24,13 @@ const npc = (id, overrides = {}) => ({
   ...overrides,
 });
 
-function createD1({ writes = 0, softLimit = 25000, checkpoint = null, reservation = null } = {}) {
+function createD1({
+  writes = 0,
+  softLimit = 25000,
+  checkpoint = null,
+  reservation = null,
+  reportedWriteMultiplier = 1,
+} = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec(`
     CREATE TABLE data_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
@@ -74,7 +80,12 @@ function createD1({ writes = 0, softLimit = 25000, checkpoint = null, reservatio
       try {
         const results = statements.map(statement => {
           const result = statement.run();
-          return { meta: { changes: Number(result.changes), rows_written: Number(result.changes) } };
+          return {
+            meta: {
+              changes: Number(result.changes),
+              rows_written: Number(result.changes) * reportedWriteMultiplier,
+            },
+          };
         });
         db.exec('COMMIT');
         return results;
@@ -99,6 +110,10 @@ test('executes exactly one item batch and preserves existing Wiki enrichment', a
   assert.equal(result.status, 'batch_committed');
   assert.equal(result.dataset, 'items');
   assert.equal(result.rowsWritten, 2);
+  assert.equal(result.recordsImported, 2);
+  assert.equal(result.estimatedD1RowsWritten, 10);
+  assert.equal(result.actualD1RowsWritten, 6);
+  assert.equal(result.d1UsageObserved, true);
   assert.equal(result.remainingRows, 1);
   assert.equal(db.raw.prepare('SELECT icon FROM osrs_items WHERE item_id=2').get().icon, 'Steel cannonball.png');
   assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_npcs').get().n, 0);
@@ -134,6 +149,19 @@ test('does not write when the daily budget is exhausted or a reservation is acti
   });
   assert.equal(noConcurrent.accepted, false);
   assert.ok(noConcurrent.reasons.some(reason => reason.code === 'another_import_batch_reserved'));
+});
+
+test('stops after a committed batch reports more D1 writes than reserved', async () => {
+  const db = createD1({ reportedWriteMultiplier: 3 });
+  const result = await executeNextReferenceImportBatch({
+    db, revision, items: [item(1), item(2)], npcs: [], nowMs,
+  });
+  assert.equal(result.accepted, false);
+  assert.equal(result.committed, true);
+  assert.equal(result.status, 'committed_usage_estimate_exceeded');
+  assert.equal(result.estimatedRowsWritten, 10);
+  assert.equal(result.actualRowsWritten, 18);
+  assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 2);
 });
 
 test('blocks a checkpoint from another snapshot revision without writing', async () => {
