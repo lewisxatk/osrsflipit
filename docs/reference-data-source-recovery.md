@@ -243,6 +243,47 @@ The schedule used `initialDailyWrites: 0` as a clean baseline. It is a
 simulation, not a live budget reservation, and does not change the read-only
 test-D1 count of 273 writes most recently observed on 2 January 2027.
 
+## Reboxed as an enrichment overlay, not a replacement core feed
+
+The full pinned-source validation now succeeds (workflow run #7,
+ID `53297775626`, 2 January 2027). Its report records:
+- 16,945 item records (1,030 marked incomplete; 6.08%).
+- 3,959 NPC records (3,853 marked incomplete; 97.32%).
+- Every record has a valid per-record `last_updated` date, but the oldest
+  unchanged item date is 5 August 2021 and the oldest monster date is
+  18 October 2025. Latest record dates are 19 December 2026 and 1 January
+  2027 respectively.
+- The item adapter omits embedded base64 icons for 16,889 records.
+- Both full source arrays passed the repository migration-contract import
+  preflight: 170 item chunks and 40 NPC chunks of at most 100 records.
+- The mechanical importer rehearsal completed 212 simulated batches in three
+  simulated days; estimated D1 writes (60,449) matched observed SQLite-backed
+  writes (60,449), and all 50 synthetic enrichment samples were preserved.
+- The run reports `liveD1Touched: false` and `rawDataPublished: false`.
+
+The high NPC incompleteness rate changes the recommended source role. Reboxed
+must **not** replace the OpenRS2/cache-derived base NPC dataset. It should be
+treated as a Wiki-derived enrichment candidate only. Its 3,853 incomplete NPC
+records are explicitly non-authoritative for stats and should never create
+sparse new core NPC rows. The current source validation rehearsal only proves
+the generic importer can process the normalized export; it is not a production
+recommendation to import every Reboxed record as a new core row.
+
+Added `src/reboxed-enrichment-overlay.js`, which accepts normalized Reboxed
+rows plus a matching canonical dataset read from D1 and produces updates for
+matching IDs only. Unmatched Reboxed IDs are counted and skipped; insert count
+is hard-checked at zero. Incomplete NPC records can add supplemental
+non-null JSON fields but preserve existing combat stats and attributes. A
+separate regression test ensures an explicit cache combat-level sentinel
+(`-1`) still clears a stale numeric level rather than being treated as
+ordinary missing information.
+
+This helper is a pure, review-only planner. It does not query D1, execute
+writes, or bypass the outstanding data-use/licensing gate. A real overlay
+runner must still fetch canonical rows in bounded batches, respect the
+actual test D1 index-aware daily budget, and write only after licensing and
+test-only integration are approved.
+
 ## Status after this review
 
 - No D1 rows were inserted, updated or deleted during this review.
