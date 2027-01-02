@@ -163,6 +163,26 @@ permission has been obtained. The current workflow retains only metadata,
 counts and cryptographic measurements. This is a conservative engineering
 boundary, not a legal conclusion.
 
+## Full import rehearsal — completed 2 January 2027
+
+The latest isolated workflow completed the actual cache decode, canonical
+measurement, item/NPC migration-schema preflight and a 52,122-row import
+rehearsal. The rehearsal used the shared Phase B executor and transaction
+modules against an ephemeral SQLite database with the observed item, NPC and
+metadata index structure.
+
+It committed and verified 527 simulated batches over six simulated days.
+The 35,095 item and 17,027 NPC counts reconciled with the final ephemeral
+tables; estimated D1 writes (143,555) exactly matched observed simulated
+writes; and 25 seeded item plus 25 seeded NPC enrichment samples all survived.
+No live D1 connection was used by the simulator, and no raw data was uploaded
+or committed. The report explicitly records `liveD1Touched: false` and
+`rawDataPublished: false`.
+
+The schedule used `initialDailyWrites: 0` as a clean baseline. It is a
+simulation, not a live budget reservation, and does not change the read-only
+test-D1 count of 273 writes most recently observed on 2 January 2027.
+
 ## Status after this review
 
 - No D1 rows were inserted, updated or deleted during this review.
