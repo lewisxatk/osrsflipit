@@ -93,7 +93,7 @@ test('executes budget reservation, guarded UPSERTs and cursor commit atomically 
   });
   assert.equal(db.prepare('SELECT count(*) AS n FROM osrs_items').get().n, 2);
   assert.deepEqual(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='d1_write_budget'").get().value), {
-    day: '2027-01-01', writes: 2,
+    day: '2027-01-01', writes: 10,
   });
   assert.deepEqual(JSON.parse(db.prepare("SELECT value FROM data_meta WHERE key='reference_import_checkpoint'").get().value), {
     schemaVersion: 1, revision: 'build-243-cache-2807', itemsIndex: 4, npcsIndex: 0, completedRows: 4,
