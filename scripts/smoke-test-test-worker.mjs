@@ -2,9 +2,9 @@ const BASE_URL = (process.env.OSRSHUB_TEST_BASE_URL ??
   'https://osrshubtest.prices-app.workers.dev').replace(/\/$/, '');
 
 const ROUTES = [
-  { name: 'website', path: '/', requireSuccess: true },
-  { name: 'data-health', path: '/api/data/health', requireSuccess: true },
-  { name: 'data-knowledge', path: '/api/data/knowledge', requireSuccess: true },
+  { name: 'website', path: '/', expectedStatus: 200 },
+  { name: 'data-health', path: '/api/data/health', expectedStatus: 401, expectAdminRequired: true },
+  { name: 'data-knowledge', path: '/api/data/knowledge', expectedStatus: 401, expectAdminRequired: true },
 ];
 
 async function checkRoute(route) {
@@ -31,24 +31,30 @@ async function checkRoute(route) {
   const body = await response.text();
   let jsonKeys = [];
   let jsonValid = false;
+  let adminRequired = false;
   if (contentType.toLowerCase().includes('json') && body.length > 0) {
     try {
       const parsed = JSON.parse(body);
       jsonValid = true;
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         jsonKeys = Object.keys(parsed).slice(0, 20);
+        adminRequired = parsed.adminRequired === true;
       }
     } catch {
       jsonValid = false;
     }
   }
 
-  const ok = response.status >= 200 && response.status < 300;
+  const statusMatches = response.status === route.expectedStatus;
+  const authGateMatches = route.expectAdminRequired !== true || adminRequired;
+  const ok = statusMatches && authGateMatches;
   return {
     name: route.name,
     path: route.path,
     reachable: true,
     status: response.status,
+    expectedStatus: route.expectedStatus,
+    adminRequired,
     ok,
     contentType,
     bodyBytes: Buffer.byteLength(body),
@@ -79,7 +85,7 @@ async function main() {
 
   const failures = results.filter(result => !result.ok);
   if (failures.length > 0) {
-    console.error('One or more public test routes did not return a 2xx status.');
+    console.error('One or more test route status/authentication expectations did not match.');
     process.exitCode = 1;
   }
 }
