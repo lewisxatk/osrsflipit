@@ -36,11 +36,28 @@ WHERE key = 'd1_write_budget'
     (SELECT value FROM data_meta WHERE key = 'd1_writer_config'),
     '$.softLimit'
   ) AS INTEGER) = ?
-  AND COALESCE(
-    (SELECT json_extract(value, '$.status')
-     FROM data_meta WHERE key = 'reference_import_reservation'),
-    'committed'
-  ) <> 'reserved'
+  AND (
+    NOT EXISTS (
+      SELECT 1 FROM data_meta WHERE key = 'reference_import_reservation'
+    )
+    OR EXISTS (
+      SELECT 1 FROM data_meta
+      WHERE key = 'reference_import_reservation'
+        AND json_extract(value, '$.status') = 'running'
+        AND json_extract(value, '$.revision') = ?
+    )
+    OR EXISTS (
+      SELECT 1 FROM data_meta
+      WHERE key = 'reference_import_reservation'
+        AND json_extract(value, '$.status') = 'committed'
+        AND json_extract(value, '$.revision') = ?
+    )
+    OR EXISTS (
+      SELECT 1 FROM data_meta
+      WHERE key = 'reference_import_reservation'
+        AND json_extract(value, '$.status') = 'completed'
+    )
+  )
   AND (
     (? IS NULL AND NOT EXISTS (
       SELECT 1 FROM data_meta WHERE key = 'reference_import_checkpoint'
@@ -96,11 +113,12 @@ ON CONFLICT(key) DO UPDATE SET
 
 function finalizeReservationSql() {
   return `UPDATE data_meta
-SET value = json_set(value, '$.status', 'committed'),
+SET value = json_set(value, '$.status', json_extract(value, '$.nextStatus')),
     updated_at = ?
 WHERE key = 'reference_import_reservation'
   AND json_extract(value, '$.runId') = ?
-  AND json_extract(value, '$.status') = 'reserved'`;
+  AND json_extract(value, '$.status') = 'reserved'
+  AND json_extract(value, '$.nextStatus') IN ('running', 'completed')`;
 }
 
 /**
@@ -126,6 +144,7 @@ export function prepareReferenceImportTransaction({
   nextCursor,
   softLimit,
   estimatedRowsWritten,
+  isComplete = false,
   updatedAt,
 } = {}) {
   const target = Object.prototype.hasOwnProperty.call(TARGETS, dataset) ? TARGETS[dataset] : null;
@@ -172,6 +191,9 @@ export function prepareReferenceImportTransaction({
       estimatedRowsWritten > HARD_DAILY_LIMIT) {
     return { accepted: false, statements: [], reasons: [issue('estimated_rows_written_invalid')] };
   }
+  if (typeof isComplete !== 'boolean') {
+    return { accepted: false, statements: [], reasons: [issue('completion_flag_invalid')] };
+  }
   if (!Number.isSafeInteger(updatedAt) || updatedAt <= 0) {
     return { accepted: false, statements: [], reasons: [issue('updated_at_invalid')] };
   }
@@ -203,6 +225,7 @@ export function prepareReferenceImportTransaction({
     writeCount,
     estimatedRowsWritten,
     status: 'reserved',
+    nextStatus: isComplete ? 'completed' : 'running',
     nextCursor,
   });
   const nextCheckpoint = canonicalizeReferenceJson(nextCursor);
@@ -212,7 +235,7 @@ export function prepareReferenceImportTransaction({
       sql: budgetReservationSql(),
       values: [
         estimatedRowsWritten, updatedAt, day, estimatedRowsWritten, softLimit, softLimit,
-        expectedCheckpointJson, expectedCheckpointJson,
+        revision, revision, expectedCheckpointJson, expectedCheckpointJson,
       ],
     },
     {
