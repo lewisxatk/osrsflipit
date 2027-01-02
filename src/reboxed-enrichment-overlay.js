@@ -100,6 +100,7 @@ export function prepareReboxedEnrichmentOverlay({
 
   return {
     accepted: true,
+    mergePolicyVersion: 1,
     status: 'ready_for_review',
     dataset,
     idColumn,
