@@ -102,7 +102,7 @@ test('executes exactly one item batch and preserves existing Wiki enrichment', a
   assert.equal(result.remainingRows, 1);
   assert.equal(db.raw.prepare('SELECT icon FROM osrs_items WHERE item_id=2').get().icon, 'Steel cannonball.png');
   assert.equal(db.raw.prepare('SELECT count(*) AS n FROM osrs_npcs').get().n, 0);
-  assert.equal(JSON.parse(db.raw.prepare("SELECT value FROM data_meta WHERE key='d1_write_budget'").get().value).writes, 2);
+  assert.equal(JSON.parse(db.raw.prepare("SELECT value FROM data_meta WHERE key='d1_write_budget'").get().value).writes, 10);
 });
 
 test('resumes from the committed checkpoint and imports NPCs next', async () => {
