@@ -284,6 +284,12 @@ export async function simulateOpenRs2ReferenceImport({
     const finalBudget = JSON.parse(
       raw.prepare('SELECT value FROM data_meta WHERE key=?').get('d1_write_budget').value
     );
+    const finalReservation = JSON.parse(
+      raw.prepare('SELECT value FROM data_meta WHERE key=?').get('reference_import_reservation').value
+    );
+    if (finalReservation.status !== 'completed' || finalReservation.revision !== revision) {
+      throw new Error('Simulation did not complete and release the source-revision lock.');
+    }
     const dailySchedule = [...days.values()].sort((left, right) => left.day.localeCompare(right.day));
     const scheduleRows = dailySchedule.reduce((sum, day) => sum + day.recordsImported, 0);
     const scheduleWrites = dailySchedule.reduce((sum, day) => sum + day.estimatedD1RowsWritten, 0);
@@ -308,6 +314,10 @@ export async function simulateOpenRs2ReferenceImport({
         finalDayWrites: finalBudget.writes,
       },
       indexCounts,
+      runLock: {
+        status: finalReservation.status,
+        revision: finalReservation.revision,
+      },
       enrichment: {
         seededItems: seeded.seededItems.length,
         preservedItems,
