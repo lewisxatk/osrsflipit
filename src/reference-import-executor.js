@@ -131,9 +131,72 @@ export async function executeNextReferenceImportBatch({
   }
   if (!state.accepted) return { accepted: false, status: 'blocked', reasons: state.reasons };
 
-  if (state.reservation?.status === 'reserved') {
+  const reservationStatus = state.reservation?.status ?? null;
+  const reservationRevision = state.reservation?.revision ?? null;
+  const knownReservationStatuses = new Set(['reserved', 'running', 'completed', 'committed']);
+  if (reservationStatus !== null && !knownReservationStatuses.has(reservationStatus)) {
+    return { accepted: false, status: 'blocked', reasons: [issue('import_reservation_status_invalid')] };
+  }
+  if (reservationStatus === 'reserved') {
     return { accepted: false, status: 'blocked', reasons: [issue('another_import_batch_reserved')] };
   }
+  if (reservationStatus === 'running' &&
+      (reservationRevision !== revision || !state.checkpoint ||
+       state.checkpoint.revision !== revision)) {
+    return {
+      accepted: false,
+      status: 'blocked',
+      reasons: [issue('another_snapshot_import_in_progress', {
+        activeRevision: reservationRevision,
+        requestedRevision: revision,
+      })],
+    };
+  }
+  if (reservationStatus === 'completed') {
+    if (!state.checkpoint || state.checkpoint.revision !== reservationRevision) {
+      return { accepted: false, status: 'blocked', reasons: [issue('completed_import_checkpoint_invalid')] };
+    }
+  }
+  if (reservationStatus === 'committed' &&
+      (reservationRevision !== revision || !state.checkpoint ||
+       state.checkpoint.revision !== revision)) {
+    return {
+      accepted: false,
+      status: 'blocked',
+      reasons: [issue('legacy_import_completion_unverified', {
+        activeRevision: reservationRevision,
+        requestedRevision: revision,
+      })],
+    };
+  }
+
+  let cursorForPlan = state.checkpoint;
+  if (state.checkpoint && state.checkpoint.revision !== revision) {
+    if (reservationStatus !== 'completed') {
+      return {
+        accepted: false,
+        status: 'blocked',
+        reasons: [issue('previous_snapshot_not_completed', {
+          activeRevision: state.checkpoint.revision,
+          requestedRevision: revision,
+        })],
+      };
+    }
+    cursorForPlan = null;
+  }
+  if (!state.checkpoint && (reservationStatus === 'running' ||
+      reservationStatus === 'completed' || reservationStatus === 'committed')) {
+    return { accepted: false, status: 'blocked', reasons: [issue('import_checkpoint_missing')] };
+  }
+  if (reservationStatus === 'completed' && cursorForPlan &&
+      (cursorForPlan.itemsIndex < items.length || cursorForPlan.npcsIndex < npcs.length)) {
+    return {
+      accepted: false,
+      status: 'blocked',
+      reasons: [issue('completed_import_cursor_incomplete')],
+    };
+  }
+
   const today = new Date(nowMs).toISOString().slice(0, 10);
   if (state.budget.day !== today) {
     return { accepted: false, status: 'blocked', reasons: [issue('budget_day_mismatch', {
@@ -156,7 +219,7 @@ export async function executeNextReferenceImportBatch({
     revision,
     items,
     npcs,
-    cursor: state.checkpoint,
+    cursor: cursorForPlan,
     dailyWrites: state.budget.writes,
     softLimit: state.config.softLimit,
     batchSize,
@@ -205,6 +268,8 @@ export async function executeNextReferenceImportBatch({
     nextCursor: batch.cursorAfter,
     softLimit: state.config.softLimit,
     estimatedRowsWritten: batch.estimatedRowsWritten,
+    isComplete: batch.cursorAfter.itemsIndex === items.length &&
+      batch.cursorAfter.npcsIndex === npcs.length,
     updatedAt: nowMs,
   });
   if (!transaction.accepted) {
