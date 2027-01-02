@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import { prepareReboxedEnrichmentOverlay } from '../src/reboxed-enrichment-overlay.js';
+import { prepareReferenceUpsertBatch } from '../src/reference-import-sql.js';
 
 const incomingItem = (id, overrides = {}) => ({
   item_id: id,
@@ -93,6 +95,60 @@ test('enrichment overlay updates matches only and never inserts Reboxed-only ite
   const data = JSON.parse(result.rows[0].data_json);
   assert.equal(data.oldWikiNotes, 'keep');
   assert.equal(data.equipment.attack_slash, 82);
+});
+
+test('prepared overlay SQL updates existing canonical rows only and never inserts unmatched IDs', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE osrs_items (
+      item_id INTEGER PRIMARY KEY, name TEXT, examine TEXT, members INTEGER,
+      tradeable INTEGER, icon TEXT, value INTEGER, high_alch INTEGER,
+      ge_limit INTEGER, stackable INTEGER, noted INTEGER, linked_id INTEGER,
+      data_json TEXT, updated_at INTEGER
+    )
+  `);
+  const existing = existingItem(4151);
+  const incoming = incomingItem(4151);
+  const columns = [
+    'item_id', 'name', 'examine', 'members', 'tradeable', 'icon', 'value',
+    'high_alch', 'ge_limit', 'stackable', 'noted', 'linked_id', 'data_json', 'updated_at',
+  ];
+  db.prepare(
+    'INSERT INTO osrs_items (' + columns.join(',') + ') VALUES (' +
+    columns.map(() => '?').join(',') + ')'
+  ).run(...columns.map(column => existing[column]));
+
+  const overlay = prepareReboxedEnrichmentOverlay({
+    dataset: 'items',
+    incomingRows: [incoming, incomingItem(4152)],
+    existingRows: [existing],
+  });
+  const batch = prepareReferenceUpsertBatch('items', overlay);
+  assert.equal(batch.accepted, true);
+  assert.equal(batch.statements.length, 1);
+
+  db.exec('BEGIN');
+  try {
+    for (const statement of batch.statements) {
+      db.prepare(statement.sql).run(...statement.values);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+
+  assert.equal(db.prepare('SELECT count(*) AS count FROM osrs_items').get().count, 1);
+  assert.equal(db.prepare('SELECT count(*) AS count FROM osrs_items WHERE item_id=4152').get().count, 0);
+  const row = db.prepare('SELECT icon, high_alch, ge_limit, examine, data_json FROM osrs_items WHERE item_id=4151').get();
+  assert.equal(row.icon, 'Abyssal whip.png');
+  assert.equal(row.high_alch, 0);
+  assert.equal(row.ge_limit, 70);
+  assert.equal(row.examine, 'A weapon from the Abyss.');
+  const data = JSON.parse(row.data_json);
+  assert.equal(data.oldWikiNotes, 'keep');
+  assert.equal(data.equipment.attack_slash, 82);
+  db.close();
 });
 
 test('incomplete NPC enrichment retains existing combat stats and attributes', () => {
