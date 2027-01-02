@@ -60,6 +60,62 @@ The cache-derived project's MIT source licence also does not grant rights over J
 
 The optional R2 upload in that script targets `osrshub-osrs-archive`. A read-only Cloudflare account check returned error 10042, “Please enable R2 through the Cloudflare Dashboard.” R2 is therefore not currently available in this account. No R2 subscription, bucket or storage resource was created or enabled. Do not assume that an R2 archive target exists.
 
+## Reboxed static export re-check — 2 January 2027
+
+A newer static candidate was identified after the initial source assessment:
+`RSPSApp/osrsreboxed-db`. Its README explicitly says this fork updates the
+JSON data only and that the other upstream APIs are not maintained in this
+fork. The recovery path should therefore use its static JSON exports, not its
+REST API.
+
+GitHub path-specific commit history shows:
+- `docs/items-complete.json`: latest inspected export commit
+  `c8fe4879a7822448e7d9c187ff62311359413231`, dated 19 December 2026.
+  The commit message describes updates to alchemy values for several items.
+- `docs/monsters-complete.json`: latest inspected export commit
+  `92ab427c3fbdc5ab03125d37ab8c1c00c3979245`, dated 1 January 2027.
+  The commit message describes fixes to monster variants with colour tags.
+- `docs/prayers-complete.json` is also present in the repository.
+
+The source repository's README says the fork adds/maintains JSON exports and
+documents separate NPC drop, immunity, max-hit, interaction, shop and other
+exports. This is a better current candidate than the original OSRSBox static
+exports, whose item record 4151 still has `last_updated: 2021-08-05` and
+whose complete item export's latest inspected commit is 30 September 2021.
+The Reboxed Abyssal whip record currently says `last_updated: 2024-10-01`,
+and the inspected monster sample says `last_updated: 2025-10-18`; a recent
+complete-export commit does not mean every record itself changed recently.
+The source check therefore reports both commit timestamps and the range and
+coverage of per-record `last_updated` values instead of treating the export
+commit date as proof that every row is fresh.
+
+Added `src/reboxed-reference-adapter.js` and regression tests. The adapter:
+- accepts keyed static item/NPC JSON exports and requires each key to match
+  the record's numeric ID;
+- explicitly excludes ID-zero records because the current target D1 primary
+  keys require positive IDs;
+- strips embedded base64 item icons rather than copying image blobs into D1
+  rows or `data_json`, allowing the merge policy to retain existing icons;
+- removes optional fields from records marked `incomplete: true`, allowing
+  the enrichment merge to preserve existing non-null fields instead of
+  replacing them with partial values; and
+- reports source commit provenance, incomplete-record counts, icon omission
+  counts and per-record update-date coverage.
+
+Added `scripts/run-reboxed-source-check.mjs` and
+`.github/workflows/reboxed-source-check.yml`. The workflow checks out the
+two exports at their separate immutable commit SHAs, parses and validates
+the full JSON objects, runs both migration-contract preflights, and rehearses
+the complete import executor against ephemeral SQLite. It retains only file
+checksums, commit metadata, counts and simulation totals in the job summary;
+it does not upload raw records, contact D1, or deploy a Worker.
+
+This remains a **candidate source validation**, not permission to publish or
+commercially redistribute the records. These are Wiki-derived exports and
+the existing CC BY-NC-SA / commercial-use gate still applies. Do not connect
+this source to the deployed Worker or public D1 until that licensing decision
+is resolved and the separate test-only integration is reviewed.
+
 ## Recommended recovery architecture
 
 1. **Core data builder:** run the cache decoder in a bounded scheduled GitHub Actions job or another isolated Node environment. Use `src/openrs2-cache.js` to validate the OpenRS2 metadata (live English OSRS, valid disk store, matching complete index/group counts, real UTC timestamp and valid game build) and select the newest complete revision by game build then archive ID. Decode only that selected revision, process one data family at a time, and emit a decoder completion result for every required dataset family, bound to the selected cache ID and build. Do not run the decoder inside the Cloudflare Worker.
